@@ -297,7 +297,7 @@ export const FormulaPage = () => {
         {/* Optional unit converter */}
         <div className="flex flex-wrap items-center gap-2">
           {/* Quick Unit Converter Toggle Button */}
-          <button type="button" onClick={() => setShowConverter(!showConverter)} className="px-3 py-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs">
+          <button type="button" aria-expanded={showConverter} onClick={() => setShowConverter(!showConverter)} className="formula-converter-toggle px-3 py-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs">
             <ArrowRightLeft className="w-3.5 h-3.5 text-amber-700"/>
             <span>{t.unitConverter}</span>
             {showConverter ? <ChevronUp className="w-3.5 h-3.5"/> : <ChevronDown className="w-3.5 h-3.5"/>}
@@ -307,7 +307,7 @@ export const FormulaPage = () => {
       </div>
 
       {/* Interactive Quick Unit Converter Box (Tons <-> Bags <-> Kg) */}
-      {showConverter && (<div className="p-4 bg-gradient-to-r from-amber-50 to-orange-50 rounded-2xl border border-amber-200 shadow-sm transition-all animate-fadeIn">
+      {showConverter && (<div className="formula-converter p-4 bg-gradient-to-r from-amber-50 to-orange-50 rounded-2xl border border-amber-200 shadow-sm transition-all animate-fadeIn">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-amber-200/80">
             <div className="flex items-center gap-2">
               <div className="p-1.5 bg-amber-600 text-white rounded-lg shadow-xs">
@@ -952,7 +952,7 @@ const RawMaterialCombobox = ({ materials, value, onChange, kiloLabel, lang, inpu
     const placeholder = lang === 'fa' ? 'نام مواد خام را بنویسید...' : lang === 'ps' ? 'د خامو موادو نوم ولیکئ...' : 'Type a raw material name...';
     const noResults = lang === 'fa' ? 'مواد نزدیک به جستجو پیدا نشد.' : lang === 'ps' ? 'ورته خام مواد ونه موندل شول.' : 'No matching raw material found.';
 
-    return (<div className="relative">
+    return (<div className="formula-material-picker relative">
       <Search className="absolute start-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none"/>
       <input
         id={inputId}
@@ -969,7 +969,7 @@ const RawMaterialCombobox = ({ materials, value, onChange, kiloLabel, lang, inpu
         }}
         className="w-full bg-white border border-slate-300 rounded-lg ps-8 pe-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-amber-600 shadow-2xs font-medium"
       />
-      {isOpen && (<div className="absolute z-30 mt-1 w-full max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl">
+      {isOpen && (<div className="formula-material-menu absolute z-30 mt-1 w-full max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl">
         {matches.length ? matches.map(material => (<button
           key={material.id}
           type="button"
