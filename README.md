@@ -89,6 +89,16 @@ different supplier row with a generated ID. No records are merged by name.
 
 ## Reports and transaction dates
 
+In Formulation, production expenses are entered **per 50 kg bag**. The actual
+batch weight determines the number of bags (`kg / 50`), including partial bags.
+The total production expense is added once to raw-material cost in its selected
+currency. The resulting cost per kg feeds the processed stock's moving average,
+inventory valuations, sales costs, and production reports; bag and ton costs are
+derived from that same kg rate. The expense record and cash deduction use the
+calculated total expense. Saved recipe templates continue to show ingredient
+costs; historical batches and expenses are not recalculated. No migration is
+needed for this change.
+
 Sales, raw-material purchases/restocks, supplier goods settlements, customer
 raw-material settlements, cash payments, and expenses accept a transaction date.
 It defaults to the local day and is saved on linked ledger records as well.

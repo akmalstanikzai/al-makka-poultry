@@ -6,6 +6,7 @@ import { addCustomerAccountEntryInSupabase, billNumberExistsInSupabase, clearAll
 import { canonicalSupplierNames, normalizePartyName } from '../lib/partyRoles';
 import { billNumberExists, cleanBillNumber } from '../lib/billNumber';
 import { addToRawMovingAverage, rawAverageCostPerKg } from '../lib/rawMaterialCost';
+import { calculateProductionCost } from '../lib/productionCost';
 const LANG_STORAGE_KEY = 'al_makkah_poultry_feed_lang';
 const emptyFactoryData = {
     rawMaterials: [],
@@ -1030,10 +1031,13 @@ export const DatabaseProvider = ({ children }) => {
         void deleteSupplierFromSupabase(supplierId);
     };
     // 2. PRODUCE A BATCH. A formula is saved only through saveFormulaTemplate.
-    const createFormulaAndProduce = async (name, ingredients, description, operatorName, produceBatchImmediately = true, batchExpenses = 0, savedFormulaId = null, batchExpenseCurrency = 'AFN', processingDate, outputStockId = '') => {
+    const createFormulaAndProduce = async (name, ingredients, description, operatorName, produceBatchImmediately = true, batchExpensePerBag = 0, savedFormulaId = null, batchExpenseCurrency = 'AFN', processingDate, outputStockId = '') => {
+        const expenseRate = Number(batchExpensePerBag);
+        if (!Number.isFinite(expenseRate) || expenseRate < 0) return { success: false, error: t.invalidProductionExpense };
         const materialUsage = new Map();
         for (const ingredient of ingredients) {
-            const weight = Number(ingredient.weightKg) || 0;
+            const weight = Number(ingredient.weightKg);
+            if (!Number.isFinite(weight) || weight <= 0) return { success: false, error: t.invalidRawMaterialSelected };
             materialUsage.set(ingredient.rawMaterialId, (materialUsage.get(ingredient.rawMaterialId) || 0) + weight);
         }
         for (const [rawMaterialId, requiredWeight] of materialUsage) {
@@ -1054,18 +1058,25 @@ export const DatabaseProvider = ({ children }) => {
             return { success: false, error: 'The selected processed-stock destination no longer exists. Please select it again.' };
         }
         let totalWeight = 0;
-        const costs = { AFN: 0, USD: 0 };
+        const materialCosts = { AFN: 0, USD: 0 };
         ingredients.forEach(ing => {
             const raw = db.rawMaterials.find(r => r.id === ing.rawMaterialId);
             totalWeight += Number(ing.weightKg) || 0;
             const weight = Number(ing.weightKg) || 0;
-            costs.AFN += weight * rawAverageCostPerKg(raw, 'AFN');
-            costs.USD += weight * rawAverageCostPerKg(raw, 'USD');
+            materialCosts.AFN += weight * rawAverageCostPerKg(raw, 'AFN');
+            materialCosts.USD += weight * rawAverageCostPerKg(raw, 'USD');
         });
         const expenseCurrency = currencyCode(batchExpenseCurrency);
-        costs[expenseCurrency] += Number(batchExpenses) || 0;
-        const costPerKg = totalWeight > 0 ? costs.AFN / totalWeight : 0;
-        const costPerKgUsd = totalWeight > 0 ? costs.USD / totalWeight : 0;
+        if (!Number.isFinite(totalWeight) || totalWeight <= 0) return { success: false, error: t.totalWeightMustBePositive };
+        let productionCosts;
+        try {
+            productionCosts = calculateProductionCost(materialCosts, totalWeight, expenseRate, expenseCurrency);
+        } catch {
+            return { success: false, error: t.invalidProductionExpense };
+        }
+        const { totalCost: costs, expenseTotal, costPerKg: rates } = productionCosts;
+        const costPerKg = rates.AFN;
+        const costPerKgUsd = rates.USD;
         const updatedRaw = db.rawMaterials.map(rm => {
             const usedWeight = materialUsage.get(rm.id) || 0;
             return usedWeight > 0 ? { ...rm, stockKg: Math.max(0, rm.stockKg - usedWeight) } : rm;
@@ -1099,7 +1110,7 @@ export const DatabaseProvider = ({ children }) => {
         const updatedFormulas = linkedFormulaId
             ? db.formulas.map(formula => formula.id === linkedFormulaId ? { ...formula, outputStockId: destinationStockId } : formula)
             : db.formulas;
-        const expense = Number(batchExpenses) > 0 ? { id: `exp-${operationTimestamp}`, date: recordDate, category: 'electricity', description: `مصارف تولید بچ: ${name}`, amount: Number(batchExpenses), currency: expenseCurrency, paidBy: operatorName || 'مسئول فابریکه' } : null;
+        const expense = expenseTotal > 0 ? { id: `exp-${operationTimestamp}`, date: recordDate, category: 'electricity', description: `${t.batchProductionExpense}: ${name}`, amount: expenseTotal, currency: expenseCurrency, paidBy: operatorName || 'مسئول فابریکه', notes: `${t.productionExpensePerBag}: ${expenseRate.toLocaleString('en-US')} ${expenseCurrency}; ${(totalWeight / 50).toLocaleString('en-US')} ${t.bags}` } : null;
         const nextState = { ...db, rawMaterials: updatedRaw, processedStock: updatedProcessedStock, formulas: updatedFormulas, productionBatches: produceBatchImmediately ? [newBatch, ...db.productionBatches] : db.productionBatches, expenses: expense ? [expense, ...db.expenses] : db.expenses, ...(expense ? cashPatch(db, -expense.amount, expense.currency) : {}) };
         const expectedProduct = updatedProcessedStock.find(item => item.id === destinationStockId);
         const saved = await commitConfirmedState(nextState, state =>

@@ -3,6 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { useDatabase } from '../context/DatabaseContext';
 import { normalizeDecimalInput } from '../lib/numberInput';
 import { rawAverageCostPerKg } from '../lib/rawMaterialCost';
+import { calculateProductionCost } from '../lib/productionCost';
 import { Scale, Plus, Trash2, PackageCheck, DollarSign, Layers, CalendarClock, Zap, Info, ArrowRightLeft, ChevronDown, ChevronUp, Bookmark, FolderOpen, Search, Check } from 'lucide-react';
 
 let ingredientRowSequence = 0;
@@ -33,7 +34,7 @@ export const FormulaPage = () => {
     const [formulaName, setFormulaName] = useState('');
     const [description, setDescription] = useState('');
     const [operatorName, setOperatorName] = useState('');
-    const [batchExpenses, setBatchExpenses] = useState('');
+    const [batchExpensePerBag, setBatchExpensePerBag] = useState('');
     const [batchExpenseCurrency, setBatchExpenseCurrency] = useState('AFN');
     const [processingDate, setProcessingDate] = useState(getTodayDate);
     const [productionUnit, setProductionUnit] = useState('ton');
@@ -139,12 +140,17 @@ export const FormulaPage = () => {
         AFN: totalRawMaterialCost.AFN * productionScale,
         USD: totalRawMaterialCost.USD * productionScale,
     };
-    const batchExpenseAmount = Number(batchExpenses) || 0;
-    const totalBatchCost = { ...scaledRawMaterialCost };
-    totalBatchCost[batchExpenseCurrency] += batchExpenseAmount;
-    const costPerKg = { AFN: requestedProductionKg > 0 ? totalBatchCost.AFN / requestedProductionKg : 0, USD: requestedProductionKg > 0 ? totalBatchCost.USD / requestedProductionKg : 0 };
-    const costPerBag = { AFN: costPerKg.AFN * 50, USD: costPerKg.USD * 50 };
-    const costPerTon = { AFN: costPerKg.AFN * 1000, USD: costPerKg.USD * 1000 };
+    const expenseRate = Number(batchExpensePerBag);
+    const validExpenseRate = Number.isFinite(expenseRate) && expenseRate >= 0;
+    let productionCostSummary;
+    try {
+        productionCostSummary = calculateProductionCost(scaledRawMaterialCost, requestedProductionKg, expenseRate, batchExpenseCurrency);
+    } catch {
+        // Keep the form usable while an amount is incomplete or invalid.
+        productionCostSummary = null;
+    }
+    const { expenseTotal: batchExpenseAmount, totalCost: totalBatchCost, costPerKg, costPerBag, costPerTon } = productionCostSummary
+        || calculateProductionCost({}, 0);
     const totalBags = Math.round((requestedProductionKg / 50) * 100) / 100;
     const totalTons = requestedProductionKg / 1000;
     const totalProcessedKg = db.processedStock.reduce((acc, p) => acc + (p.stockKg || 0), 0);
@@ -198,12 +204,16 @@ export const FormulaPage = () => {
             setProcessStatus({ type: 'error', text: t.pleaseEnterFormulaName });
             return;
         }
-        if (totalBatchWeight <= 0) {
+        if (!Number.isFinite(totalBatchWeight) || totalBatchWeight <= 0) {
             setProcessStatus({ type: 'error', text: t.totalWeightMustBePositive });
             return;
         }
-        if (requestedProductionKg <= 0) {
+        if (!Number.isFinite(requestedProductionKg) || requestedProductionKg <= 0) {
             setProcessStatus({ type: 'error', text: t.productionAmountMustBePositive });
+            return;
+        }
+        if (!validExpenseRate || !productionCostSummary) {
+            setProcessStatus({ type: 'error', text: t.invalidProductionExpense });
             return;
         }
         if (!processingDate) {
@@ -217,6 +227,10 @@ export const FormulaPage = () => {
         // Check combined usage so duplicate lines cannot bypass stock validation.
         const checkedMaterialIds = new Set();
         for (const ing of scaledIngredients) {
+            if (!Number.isFinite(ing.weightKg) || ing.weightKg <= 0) {
+                setProcessStatus({ type: 'error', text: t.invalidRawMaterialSelected });
+                return;
+            }
             const raw = db.rawMaterials.find(r => r.id === ing.rawMaterialId);
             if (!raw) {
                 setProcessStatus({ type: 'error', text: t.invalidRawMaterialSelected });
@@ -236,7 +250,7 @@ export const FormulaPage = () => {
         }
         setIsProducing(true);
         try {
-            const result = await createFormulaAndProduce(formulaName.trim(), scaledIngredients, description.trim() || undefined, operatorName.trim() || undefined, true, batchExpenseAmount, loadedFormulaId, batchExpenseCurrency, processingDate, outputStockId);
+            const result = await createFormulaAndProduce(formulaName.trim(), scaledIngredients, description.trim() || undefined, operatorName.trim() || undefined, true, expenseRate, loadedFormulaId, batchExpenseCurrency, processingDate, outputStockId);
             if (result.success) {
                 setProcessStatus({
                     type: 'success',
@@ -246,7 +260,7 @@ export const FormulaPage = () => {
                 setFormulaName('');
                 setDescription('');
                 setOperatorName('');
-                setBatchExpenses('');
+                setBatchExpensePerBag('');
                 setProductionQuantity('');
                 setProcessingDate(getTodayDate());
                 setLoadedFormulaId(null);
@@ -403,11 +417,14 @@ export const FormulaPage = () => {
 
               {/* Batch Production Expenses Input */}
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1">
+                <label htmlFor="production-expense-per-bag" className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1">
                   <Zap className="w-3.5 h-3.5 text-amber-600"/>
-                  <span>{t.batchProductionExpense} ({batchExpenseCurrency})</span>
+                  <span>{t.productionExpensePerBag} ({batchExpenseCurrency})</span>
                 </label>
-                <select value={batchExpenseCurrency} onChange={(e) => setBatchExpenseCurrency(e.target.value)} className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold mb-2"><option value="AFN">AFN</option><option value="USD">USD</option></select><input type="number" min="0" step="any" value={batchExpenses} onChange={(e) => setBatchExpenses(e.target.value)} placeholder="0" className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 font-mono focus:outline-none focus:border-amber-600 shadow-2xs"/>
+                <select aria-label={`${t.productionExpensePerBag} — AFN / USD`} value={batchExpenseCurrency} onChange={(e) => setBatchExpenseCurrency(e.target.value)} className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold mb-2"><option value="AFN">AFN</option><option value="USD">USD</option></select>
+                <input id="production-expense-per-bag" type="number" min="0" step="any" value={batchExpensePerBag} onChange={(e) => setBatchExpensePerBag(e.target.value)} aria-describedby="production-expense-help" aria-invalid={!validExpenseRate} placeholder="0" className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 font-mono focus:outline-none focus:border-amber-600 shadow-2xs"/>
+                <p id="production-expense-help" className="mt-1.5 text-[11px] leading-relaxed text-slate-500">{t.productionExpensePerBagHelp}</p>
+                <p className="mt-1 text-xs font-semibold text-amber-800" aria-live="polite">{t.productionExpensesForBatch}: <bdi dir="ltr">{batchExpenseAmount.toLocaleString('en-US', { maximumFractionDigits: 2 })} {batchExpenseCurrency}</bdi></p>
               </div>
             </div>
 
@@ -564,11 +581,11 @@ export const FormulaPage = () => {
                   <span className="font-mono font-bold"><CurrencyAmounts afn={scaledRawMaterialCost.AFN.toLocaleString()} usd={scaledRawMaterialCost.USD.toLocaleString()}/></span>
                 </div>
                 {batchExpenseAmount > 0 && (<div className="flex justify-between items-center text-amber-700 mt-1.5 pt-1.5 border-t border-slate-200">
-                    <span>{t.prodExpensesSub}</span>
+                    <span>{t.productionExpensesForBatch}</span>
                     <span className="font-mono font-bold">+{batchExpenseAmount.toLocaleString()} {batchExpenseCurrency}</span>
                   </div>)}
                 <div className="flex flex-wrap justify-between items-center gap-1 text-slate-900 font-bold mt-2 pt-2 border-t border-slate-300">
-                  <span>{t.totalBatchCost}:</span>
+                  <span>{t.totalProductionCost}:</span>
                   <span className="font-mono text-cyan-700"><CurrencyAmounts afn={totalBatchCost.AFN.toLocaleString()} usd={totalBatchCost.USD.toLocaleString()}/></span>
                 </div>
               </div>
@@ -580,7 +597,7 @@ export const FormulaPage = () => {
                     {t.costPerTonResult}:
                   </span>
                   <div className="text-2xl font-black font-mono text-emerald-800 mt-0.5">
-                    <CurrencyAmounts afn={costPerTon.AFN.toLocaleString(undefined, { maximumFractionDigits: 1 })} usd={costPerTon.USD.toLocaleString(undefined, { maximumFractionDigits: 2 })}/>
+                    <CurrencyAmounts afn={costPerTon.AFN.toLocaleString('en-US', { maximumFractionDigits: 2 })} usd={costPerTon.USD.toLocaleString('en-US', { maximumFractionDigits: 4 })}/>
                     <span className="text-xs font-medium text-emerald-700 ms-1">/ {t.tons}</span>
                   </div>
                 </div>
@@ -589,13 +606,13 @@ export const FormulaPage = () => {
                   <div>
                     <span className="text-[10px] text-emerald-700 block">{t.costPerBag50kg}</span>
                     <strong className="font-mono text-emerald-900 text-sm">
-                      <CurrencyAmounts afn={costPerBag.AFN.toFixed(0)} usd={costPerBag.USD.toFixed(2)}/>
+                      <CurrencyAmounts afn={costPerBag.AFN.toFixed(2)} usd={costPerBag.USD.toFixed(4)}/>
                     </strong>
                   </div>
                   <div>
                     <span className="text-[10px] text-emerald-700 block">{t.costPerKgShort}</span>
                     <strong className="font-mono text-emerald-900 text-sm">
-                      <CurrencyAmounts afn={costPerKg.AFN.toFixed(2)} usd={costPerKg.USD.toFixed(4)}/>
+                      <CurrencyAmounts afn={costPerKg.AFN.toFixed(4)} usd={costPerKg.USD.toFixed(6)}/>
                     </strong>
                   </div>
                 </div>
