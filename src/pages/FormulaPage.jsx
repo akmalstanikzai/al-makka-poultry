@@ -290,7 +290,7 @@ export const FormulaPage = () => {
             setFormulaToDelete(null);
         }
     };
-    return (<div className="workspace-page flex min-w-0 flex-col gap-4 sm:gap-6">
+    return (<div className="workspace-page formulation-page">
       {/* Header */}
       <div className="page-toolbar">
 
@@ -362,25 +362,28 @@ export const FormulaPage = () => {
         </div>)}
 
       {/* Main Grid: Recipe Builder (2 Cols) + Live Cost Calculator (1 Col) */}
-      <div className="formula-layout grid grid-cols-1 xl:grid-cols-3 gap-5">
+      <div className="formula-layout">
         {/* Formula Recipe Builder Form (2 Columns) */}
-        <div className="min-w-0 xl:col-span-2 bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm">
-          <div className="flex items-center mb-4 pb-3 border-b border-slate-100">
-            <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <Scale className="w-5 h-5 text-amber-600"/>
+        <div className="formula-builder">
+          <div className="formula-builder-heading">
+            <h3>
+              <Scale aria-hidden="true"/>
               <span>{t.recipeBuilderTitle}</span>
             </h3>
           </div>
 
-          <form onSubmit={handleProduce} className="space-y-4">
-            <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
-              <span className="w-6 h-6 rounded-full bg-amber-600 text-white flex items-center justify-center">1</span>
-              <span>{t.formulaDetailsStep}</span>
+          <form onSubmit={handleProduce} className="formula-builder-form">
+            <section className="formula-step" data-step="details" aria-labelledby="formula-details-title">
+            <div className="formula-step-heading">
+              <span className="formula-step-number" aria-hidden="true">01</span>
+              <h4 id="formula-details-title">{t.formulaDetailsStep}</h4>
+              <Bookmark className="formula-step-icon" aria-hidden="true"/>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 rounded-xl border border-amber-200 bg-amber-50/70 p-4">
+            <div className="formula-step-body">
+            <div className="formula-fields formula-destinations">
               <div>
-                <label className="block text-xs font-bold text-amber-950 mb-1">{batchLabels.savedFormula}</label>
-                <select value={loadedFormulaId || ''} onChange={(event) => {
+                <label htmlFor="formula-template">{batchLabels.savedFormula}</label>
+                <select id="formula-template" value={loadedFormulaId || ''} onChange={(event) => {
                     const formula = db.formulas.find(item => item.id === event.target.value);
                     if (formula) handleLoadFormula(formula);
                     else { setLoadedFormulaId(null); setOutputStockId(''); }
@@ -390,8 +393,8 @@ export const FormulaPage = () => {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-bold text-amber-950 mb-1">{batchLabels.outputStock} *</label>
-                <select required value={outputStockId} onChange={(event) => setOutputStockId(event.target.value)} className="w-full min-w-0 bg-white border border-amber-300 rounded-xl px-3 py-2 text-sm font-bold focus:outline-none focus:border-amber-600">
+                <label htmlFor="formula-destination">{batchLabels.outputStock} *</label>
+                <select id="formula-destination" required value={outputStockId} onChange={(event) => setOutputStockId(event.target.value)} className="w-full min-w-0 bg-white border border-amber-300 rounded-xl px-3 py-2 text-sm font-bold focus:outline-none focus:border-amber-600">
                   <option value="">{batchLabels.selectOutput}</option>
                   {db.processedStock.map(stock => <option key={stock.id} value={stock.id}>{stock.name} — {Number(stock.stockKg || 0).toLocaleString()} {t.kilo} — ID {String(stock.id).slice(-6)}</option>)}
                   <option value="__new__">＋ {batchLabels.createNew}</option>
@@ -399,12 +402,12 @@ export const FormulaPage = () => {
                 <p className="mt-1.5 text-[11px] leading-relaxed text-amber-800">{batchLabels.outputHelp}</p>
               </div>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+            <div className="formula-fields">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label htmlFor="formula-name">
                   {t.formulaNameLabel}
                 </label>
-                <input type="text" required value={formulaName} onChange={(e) => setFormulaName(e.target.value)} placeholder={t.formulaNamePlaceholder} className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-600 shadow-2xs"/>
+                <input id="formula-name" type="text" required value={formulaName} onChange={(e) => setFormulaName(e.target.value)} placeholder={t.formulaNamePlaceholder} className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-600 shadow-2xs"/>
               </div>
 
               <div>
@@ -416,47 +419,49 @@ export const FormulaPage = () => {
               </div>
 
               {/* Batch Production Expenses Input */}
-              <div>
+              <div className="formula-expense-field">
                 <label htmlFor="production-expense-per-bag" className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1">
                   <Zap className="w-3.5 h-3.5 text-amber-600"/>
                   <span>{t.productionExpensePerBag} ({batchExpenseCurrency})</span>
                 </label>
-                <select aria-label={`${t.productionExpensePerBag} — AFN / USD`} value={batchExpenseCurrency} onChange={(e) => setBatchExpenseCurrency(e.target.value)} className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold mb-2"><option value="AFN">AFN</option><option value="USD">USD</option></select>
+                <div className="formula-expense-inputs">
+                <select aria-label={`${t.productionExpensePerBag} — AFN / USD`} value={batchExpenseCurrency} onChange={(e) => setBatchExpenseCurrency(e.target.value)} className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold"><option value="AFN">AFN</option><option value="USD">USD</option></select>
                 <input id="production-expense-per-bag" type="number" min="0" step="any" value={batchExpensePerBag} onChange={(e) => setBatchExpensePerBag(e.target.value)} aria-describedby="production-expense-help" aria-invalid={!validExpenseRate} placeholder="0" className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 font-mono focus:outline-none focus:border-amber-600 shadow-2xs"/>
+                </div>
                 <p id="production-expense-help" className="mt-1.5 text-[11px] leading-relaxed text-slate-500">{t.productionExpensePerBagHelp}</p>
-                <p className="mt-1 text-xs font-semibold text-amber-800" aria-live="polite">{t.productionExpensesForBatch}: <bdi dir="ltr">{batchExpenseAmount.toLocaleString('en-US', { maximumFractionDigits: 2 })} {batchExpenseCurrency}</bdi></p>
+                <p className="formula-expense-total" aria-live="polite"><span>{t.productionExpensesForBatch}</span><bdi dir="ltr">{batchExpenseAmount.toLocaleString('en-US', { maximumFractionDigits: 2 })} {batchExpenseCurrency}</bdi></p>
               </div>
             </div>
 
-            <button type="button" onClick={() => setShowOptionalDetails(value => !value)} className="text-xs font-semibold text-slate-600 hover:text-amber-700 flex items-center gap-1.5">
+            <button type="button" aria-expanded={showOptionalDetails} aria-controls="formula-optional-details" onClick={() => setShowOptionalDetails(value => !value)} className="formula-optional-toggle">
               {showOptionalDetails ? <ChevronUp className="w-3.5 h-3.5"/> : <ChevronDown className="w-3.5 h-3.5"/>}
               {t.optionalFormulaDetails}
             </button>
-            {showOptionalDetails && <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3 rounded-xl bg-slate-50 border border-slate-200">
+            {showOptionalDetails && <div id="formula-optional-details" className="formula-fields formula-optional-fields">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">{t.operatorNameLabel}</label>
-                <input type="text" value={operatorName} onChange={(e) => setOperatorName(e.target.value)} placeholder={t.operatorPlaceholder} className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-amber-600"/>
+                <label htmlFor="formula-operator">{t.operatorNameLabel}</label>
+                <input id="formula-operator" type="text" value={operatorName} onChange={(e) => setOperatorName(e.target.value)} placeholder={t.operatorPlaceholder} className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-amber-600"/>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">{t.formulaDescriptionLabel}</label>
-                <input type="text" value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t.formulaDescPlaceholder} className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-amber-600"/>
+                <label htmlFor="formula-description">{t.formulaDescriptionLabel}</label>
+                <input id="formula-description" type="text" value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t.formulaDescPlaceholder} className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-amber-600"/>
               </div>
             </div>}
+            </div>
+            </section>
 
             {/* Ingredients Table / Rows */}
-            <div className="mt-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-bold text-slate-700 flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-amber-600 text-white flex items-center justify-center">2</span>
-                  {t.rawItemsInBatch}
-                </label>
-                <button type="button" onClick={handleAddIngredientRow} className="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer">
+            <section className="formula-step" data-step="ingredients" aria-labelledby="formula-ingredients-title">
+              <div className="formula-step-heading">
+                <span className="formula-step-number" aria-hidden="true">02</span>
+                <h4 id="formula-ingredients-title">{t.rawItemsInBatch}</h4>
+                <button type="button" onClick={handleAddIngredientRow} className="formula-add-ingredient">
                   <Plus className="w-3.5 h-3.5"/>
                   <span>{t.addRawIngredient}</span>
                 </button>
               </div>
 
-              <div className="space-y-2.5">
+              <div className="formula-step-body formula-ingredient-list">
                 {ingredients.map((ing, idx) => {
             const selectedRaw = db.rawMaterials.find(r => r.id === ing.rawMaterialId);
             const cost = selectedRaw ? {
@@ -468,10 +473,11 @@ export const FormulaPage = () => {
             const isInsufficient = selectedRaw && requestedProductionKg > 0 && (Number(selectedRaw.stockKg) || 0) < totalRequiredForMaterial;
             const availableMaterials = db.rawMaterials.filter(material => material.id === ing.rawMaterialId
                 || !ingredients.some(otherIngredient => otherIngredient.rowId !== ing.rowId && otherIngredient.rawMaterialId === material.id));
-            return (<div key={ing.rowId} className={`ingredient-row p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${isInsufficient ? 'bg-rose-50 border-rose-200' : 'bg-slate-50 border-slate-200'}`}>
+            return (<div key={ing.rowId} className={`ingredient-row ${isInsufficient ? 'is-insufficient' : ''}`}>
                       <div className="flex-1 min-w-0">
-                        <label className="block text-[10px] text-slate-500 mb-1">{t.selectRawIndex} #{idx + 1}</label>
+                        <label htmlFor={`ingredient-material-${ing.rowId}`}>{t.selectRawIndex} <span className="formula-ingredient-index">{String(idx + 1).padStart(2, '0')}</span></label>
                         <RawMaterialCombobox
+                          inputId={`ingredient-material-${ing.rowId}`}
                           materials={availableMaterials}
                           value={ing.rawMaterialId}
                           onChange={(value) => handleUpdateIngredient(ing.rowId, 'rawMaterialId', value)}
@@ -481,41 +487,42 @@ export const FormulaPage = () => {
                       </div>
 
                       <div className="w-full sm:w-36">
-                        <label className="block text-[10px] text-slate-500 mb-1">{t.weightKgLabel}</label>
-                        <input type="number" min="0.001" step="any" value={ing.weightKg} onChange={(e) => handleUpdateIngredient(ing.rowId, 'weightKg', e.target.value)} className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 font-mono focus:outline-none focus:border-amber-600 shadow-2xs"/>
+                        <label htmlFor={`ingredient-weight-${ing.rowId}`}>{t.weightKgLabel}</label>
+                        <input id={`ingredient-weight-${ing.rowId}`} type="number" min="0.001" step="any" value={ing.weightKg} onChange={(e) => handleUpdateIngredient(ing.rowId, 'weightKg', e.target.value)} className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 font-mono focus:outline-none focus:border-amber-600 shadow-2xs"/>
                       </div>
 
-                      <div className="w-full sm:w-32 text-end sm:pt-4">
+                      <div className="formula-ingredient-cost">
                         <span className="text-[10px] text-slate-500 block">{t.itemCostTotal}</span>
-                        <span className="text-xs font-bold text-amber-700 font-mono block">{cost.AFN.toLocaleString(undefined, { maximumFractionDigits: 2 })} AFN</span>
-                        <span className="text-xs font-bold text-emerald-700 font-mono block">{cost.USD.toLocaleString(undefined, { maximumFractionDigits: 4 })} USD</span>
+                        <CurrencyAmounts afn={cost.AFN.toLocaleString('en-US', { maximumFractionDigits: 2 })} usd={cost.USD.toLocaleString('en-US', { maximumFractionDigits: 4 })}/>
                         {requestedProductionKg > 0 && <span className={`block text-[10px] font-mono mt-1 ${isInsufficient ? 'text-rose-700 font-bold' : 'text-slate-500'}`}>{t.requiredForBatch}: {totalRequiredForMaterial.toLocaleString(undefined, { maximumFractionDigits: 3 })} {t.kilo}</span>}
                       </div>
 
                       <div className="sm:pt-4">
-                        <button type="button" onClick={() => handleRemoveIngredientRow(ing.rowId)} className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer" aria-label={`${t.delete || 'Delete'} ${selectedRaw?.name || `${idx + 1}`}`} title={t.delete || 'Delete'}>
+                        <button type="button" onClick={() => handleRemoveIngredientRow(ing.rowId)} className="formula-delete-ingredient" aria-label={`${t.delete || 'Delete'} ${selectedRaw?.name || `${idx + 1}`}`} title={t.delete || 'Delete'}>
                           <Trash2 className="w-4 h-4"/>
                         </button>
                       </div>
                     </div>);
         })}
               </div>
-            </div>
+            </section>
 
-            <div className="pt-4 border-t border-slate-100">
-              <div className="flex items-center gap-2 text-xs font-bold text-slate-700 mb-3">
-                <span className="w-6 h-6 rounded-full bg-amber-600 text-white flex items-center justify-center">3</span>
-                <span>{t.saveOrProduceStep}</span>
+            <section className="formula-step" data-step="production" aria-labelledby="formula-production-title">
+              <div className="formula-step-heading">
+                <span className="formula-step-number" aria-hidden="true">03</span>
+                <h4 id="formula-production-title">{t.saveOrProduceStep}</h4>
+                <PackageCheck className="formula-step-icon" aria-hidden="true"/>
               </div>
-              <div className="mb-4 p-4 rounded-xl border border-amber-200 bg-amber-50">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="formula-step-body">
+              <div className="formula-production-quantity">
+                <div className="formula-fields">
                   <div>
-                    <label className="block text-xs font-bold text-amber-950 mb-1">{t.productionAmount}</label>
-                    <input required type="text" inputMode="decimal" value={productionQuantity} onChange={(event) => setProductionQuantity(normalizeDecimalInput(event.target.value))} placeholder="20" className="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 text-sm font-mono font-bold focus:outline-none focus:border-amber-600"/>
+                    <label htmlFor="formula-production-amount">{t.productionAmount}</label>
+                    <input id="formula-production-amount" required type="text" inputMode="decimal" value={productionQuantity} onChange={(event) => setProductionQuantity(normalizeDecimalInput(event.target.value))} placeholder="20" className="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 text-sm font-mono font-bold focus:outline-none focus:border-amber-600"/>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-amber-950 mb-1">{t.productionUnit}</label>
-                    <select value={productionUnit} onChange={(event) => setProductionUnit(event.target.value)} className="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 text-sm font-bold"><option value="kg">{t.kilos}</option><option value="bag">{t.bags}</option><option value="ton">{t.tons}</option></select>
+                    <label htmlFor="formula-production-unit">{t.productionUnit}</label>
+                    <select id="formula-production-unit" value={productionUnit} onChange={(event) => setProductionUnit(event.target.value)} className="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 text-sm font-bold"><option value="kg">{t.kilos}</option><option value="bag">{t.bags}</option><option value="ton">{t.tons}</option></select>
                   </div>
                 </div>
                 <div className="mt-3 text-xs text-amber-900">
@@ -523,9 +530,9 @@ export const FormulaPage = () => {
                   <span className="block mt-1">{t.productionScale}: {productionScale.toLocaleString(undefined, { maximumFractionDigits: 4 })}× · {t.formulaRemainsUnchanged}</span>
                 </div>
               </div>
-              <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-start justify-end gap-2">
+              <div className="formula-production-actions">
               <div className="flex min-w-0 flex-col items-stretch sm:items-end">
-                <button type="button" onClick={handleSaveFormula} disabled={isSavingFormula} className="w-full sm:w-auto px-5 py-3 rounded-xl bg-white hover:bg-amber-50 disabled:cursor-wait disabled:opacity-60 text-amber-800 border border-amber-300 font-bold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
+                <button type="button" onClick={handleSaveFormula} disabled={isSavingFormula} className="formula-save-button">
                   <Bookmark className="w-4 h-4"/>
                   <span>{isSavingFormula
                       ? (lang === 'fa' ? 'در حال ذخیره...' : lang === 'ps' ? 'د خوندي کولو په حال کې...' : 'Saving...')
@@ -536,7 +543,7 @@ export const FormulaPage = () => {
                 {message && <p className={`mt-2 text-xs font-semibold ${message.type === 'success' ? 'text-emerald-700' : 'text-rose-700'}`} role="status">{message.text}</p>}
               </div>
               <div className="flex min-w-0 flex-col items-stretch sm:items-end">
-                <button type="submit" disabled={isProducing} className="w-full sm:w-auto px-6 py-3 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:bg-amber-400 disabled:cursor-wait text-white font-bold text-sm shadow-md shadow-amber-600/25 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95">
+                <button type="submit" disabled={isProducing} className="formula-produce-button">
                   <PackageCheck className="w-4 h-4"/>
                   <span>{isProducing ? (lang === 'fa' ? 'در حال ذخیره...' : lang === 'ps' ? 'د خوندي کولو په حال کې...' : 'Saving...') : t.produceFeedBtn}</span>
                 </button>
@@ -544,127 +551,91 @@ export const FormulaPage = () => {
               </div>
               </div>
             </div>
+            </section>
           </form>
         </div>
 
-        {/* Real-time Calculation Panel (1 Column) - Multi-Unit (Tons, Bags, Kg) */}
-        <div className="min-w-0 bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between space-y-6 lg:sticky lg:top-24 self-start">
-          <div>
-            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2 pb-3 border-b border-slate-100">
-              <DollarSign className="w-4 h-4 text-emerald-600"/>
-              <span>{t.autoCostCalcTon}</span>
-            </h3>
-
-            <div className="space-y-3 mt-4">
-              {/* Total Weight in Tons & Kilo */}
-              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
-                <span className="text-xs text-slate-500 block">{t.actualBatchWeight}:</span>
-                <div className="text-2xl font-black font-mono text-slate-900 mt-1 flex items-baseline gap-2">
-                  <span>{totalTons.toFixed(3)}</span>
-                  <span className="text-sm font-bold text-amber-700">{t.tons}</span>
-                </div>
-                <div className="text-xs text-slate-600 mt-1.5 font-mono font-medium flex items-center gap-2 pt-1 border-t border-slate-200">
-                  <span className="bg-slate-200/80 px-2 py-0.5 rounded text-slate-800 font-bold">
-                    {requestedProductionKg.toLocaleString()} {t.kilo}
-                  </span>
-                  <span>•</span>
-                  <span className="bg-amber-100 px-2 py-0.5 rounded text-amber-800 font-bold">
-                    {totalBags.toLocaleString()} {t.bags}
-                  </span>
-                </div>
-              </div>
-
-              {/* Raw Material Cost & Batch Expenses */}
-              <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs">
-                <div className="flex flex-wrap justify-between items-center gap-1 text-slate-600">
-                  <span>{t.rawMaterialsCost}</span>
-                  <span className="font-mono font-bold"><CurrencyAmounts afn={scaledRawMaterialCost.AFN.toLocaleString()} usd={scaledRawMaterialCost.USD.toLocaleString()}/></span>
-                </div>
-                {batchExpenseAmount > 0 && (<div className="flex justify-between items-center text-amber-700 mt-1.5 pt-1.5 border-t border-slate-200">
-                    <span>{t.productionExpensesForBatch}</span>
-                    <span className="font-mono font-bold">+{batchExpenseAmount.toLocaleString()} {batchExpenseCurrency}</span>
-                  </div>)}
-                <div className="flex flex-wrap justify-between items-center gap-1 text-slate-900 font-bold mt-2 pt-2 border-t border-slate-300">
-                  <span>{t.totalProductionCost}:</span>
-                  <span className="font-mono text-cyan-700"><CurrencyAmounts afn={totalBatchCost.AFN.toLocaleString()} usd={totalBatchCost.USD.toLocaleString()}/></span>
-                </div>
-              </div>
-
-              {/* Comprehensive Cost Rate per Unit: TON, BAG, KG */}
-              <div className="p-4 bg-emerald-50 rounded-xl border border-emerald-200 space-y-2">
-                <div>
-                  <span className="text-xs font-semibold text-emerald-800 block">
-                    {t.costPerTonResult}:
-                  </span>
-                  <div className="text-2xl font-black font-mono text-emerald-800 mt-0.5">
-                    <CurrencyAmounts afn={costPerTon.AFN.toLocaleString('en-US', { maximumFractionDigits: 2 })} usd={costPerTon.USD.toLocaleString('en-US', { maximumFractionDigits: 4 })}/>
-                    <span className="text-xs font-medium text-emerald-700 ms-1">/ {t.tons}</span>
-                  </div>
-                </div>
-
-                <div className="pt-2 border-t border-emerald-200 grid grid-cols-2 gap-2 text-xs">
-                  <div>
-                    <span className="text-[10px] text-emerald-700 block">{t.costPerBag50kg}</span>
-                    <strong className="font-mono text-emerald-900 text-sm">
-                      <CurrencyAmounts afn={costPerBag.AFN.toFixed(2)} usd={costPerBag.USD.toFixed(4)}/>
-                    </strong>
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-emerald-700 block">{t.costPerKgShort}</span>
-                    <strong className="font-mono text-emerald-900 text-sm">
-                      <CurrencyAmounts afn={costPerKg.AFN.toFixed(4)} usd={costPerKg.USD.toFixed(6)}/>
-                    </strong>
-                  </div>
-                </div>
+        {/* Live summary uses the same batch costs as production. */}
+        <aside id="formula-cost-summary" className="formula-cost-panel" aria-labelledby="formula-cost-title">
+          <div className="formula-cost-heading">
+            <span className="formula-section-icon"><DollarSign aria-hidden="true"/></span>
+            <h3 id="formula-cost-title">{t.autoCostCalcTon}</h3>
+          </div>
+          <div className="formula-cost-body">
+            <div className="formula-weight-summary">
+              <span>{t.actualBatchWeight}</span>
+              <strong><bdi dir="ltr">{totalTons.toFixed(3)}</bdi> <small>{t.tons}</small></strong>
+              <div className="formula-weight-equivalents">
+                <span><bdi dir="ltr">{requestedProductionKg.toLocaleString('en-US')}</bdi> {t.kilo}</span>
+                <span><bdi dir="ltr">{totalBags.toLocaleString('en-US')}</bdi> {t.bags}</span>
               </div>
             </div>
+            <div className="formula-cost-breakdown">
+              <div className="formula-cost-row">
+                <span>{t.rawMaterialsCost}</span>
+                <CurrencyAmounts afn={scaledRawMaterialCost.AFN.toLocaleString('en-US')} usd={scaledRawMaterialCost.USD.toLocaleString('en-US')}/>
+              </div>
+              <div className="formula-cost-row formula-expense-row">
+                <span>{t.productionExpensesForBatch}</span>
+                <bdi dir="ltr">{batchExpenseAmount.toLocaleString('en-US', { maximumFractionDigits: 2 })} {batchExpenseCurrency}</bdi>
+              </div>
+            </div>
+            <div className="formula-batch-total">
+              <span>{t.totalProductionCost}</span>
+              <CurrencyAmounts afn={totalBatchCost.AFN.toLocaleString('en-US')} usd={totalBatchCost.USD.toLocaleString('en-US')}/>
+            </div>
+            <div className="formula-unit-rates">
+              <div className="formula-cost-row">
+                <span>{t.costPerTonResult}</span>
+                <CurrencyAmounts afn={costPerTon.AFN.toLocaleString('en-US', { maximumFractionDigits: 2 })} usd={costPerTon.USD.toLocaleString('en-US', { maximumFractionDigits: 4 })}/>
+              </div>
+              <div className="formula-cost-row">
+                <span>{t.costPerBag50kg}</span>
+                <CurrencyAmounts afn={costPerBag.AFN.toFixed(2)} usd={costPerBag.USD.toFixed(4)}/>
+              </div>
+              <div className="formula-cost-row">
+                <span>{t.costPerKgShort}</span>
+                <CurrencyAmounts afn={costPerKg.AFN.toFixed(4)} usd={costPerKg.USD.toFixed(6)}/>
+              </div>
+            </div>
+            <p className="formula-cost-note"><Info aria-hidden="true"/><span>{t.costTransferNotice}</span></p>
           </div>
-
-          <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-[11px] text-slate-600 flex items-start gap-2">
-            <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5"/>
-            <span>
-              {t.costTransferNotice}
-            </span>
-          </div>
-        </div>
+        </aside>
       </div>
 
       {/* Processed Feed Stock Section with Multi-Unit View (Tons, Bags, Kg) */}
-      <div className="formula-stock order-2 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+      <section className="formula-stock formula-library-section" aria-labelledby="formula-stock-title">
         {/* Section Header & Unit Selector */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-          <div className="flex items-center gap-2">
-            <div className="p-2 bg-emerald-100 text-emerald-700 rounded-xl">
-              <PackageCheck className="w-5 h-5"/>
+        <div className="formula-library-heading">
+          <div className="formula-section-title">
+            <div className="formula-section-icon">
+              <PackageCheck aria-hidden="true"/>
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900">
+              <h3 id="formula-stock-title">
                 {t.processedStockTitleTons}
               </h3>
-              <p className="text-xs text-slate-500">
-                {t.processedStockSubtitle}
-              </p>
             </div>
           </div>
 
           {/* Unit Selector Tabs */}
-          <div className="flex max-w-full items-center gap-1 overflow-x-auto bg-slate-100 p-1 rounded-xl text-xs font-semibold">
-            <button type="button" onClick={() => setStockViewUnit('all')} className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${stockViewUnit === 'all'
+          <div className="formula-unit-switch" role="group" aria-label={t.productionUnit}>
+            <button type="button" aria-pressed={stockViewUnit === 'all'} onClick={() => setStockViewUnit('all')} className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${stockViewUnit === 'all'
             ? 'bg-white text-slate-900 shadow-xs font-bold'
             : 'text-slate-600 hover:text-slate-900'}`}>
               {t.allUnits}
             </button>
-            <button type="button" onClick={() => setStockViewUnit('ton')} className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${stockViewUnit === 'ton'
+            <button type="button" aria-pressed={stockViewUnit === 'ton'} onClick={() => setStockViewUnit('ton')} className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${stockViewUnit === 'ton'
             ? 'bg-amber-600 text-white shadow-xs font-bold'
             : 'text-slate-600 hover:text-slate-900'}`}>
               {t.inTons}
             </button>
-            <button type="button" onClick={() => setStockViewUnit('bag')} className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${stockViewUnit === 'bag'
+            <button type="button" aria-pressed={stockViewUnit === 'bag'} onClick={() => setStockViewUnit('bag')} className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${stockViewUnit === 'bag'
             ? 'bg-amber-600 text-white shadow-xs font-bold'
             : 'text-slate-600 hover:text-slate-900'}`}>
               {t.inBags}
             </button>
-            <button type="button" onClick={() => setStockViewUnit('kg')} className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${stockViewUnit === 'kg'
+            <button type="button" aria-pressed={stockViewUnit === 'kg'} onClick={() => setStockViewUnit('kg')} className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${stockViewUnit === 'kg'
             ? 'bg-amber-600 text-white shadow-xs font-bold'
             : 'text-slate-600 hover:text-slate-900'}`}>
               {t.inKg}
@@ -673,7 +644,7 @@ export const FormulaPage = () => {
         </div>
 
         {/* Global Processed Stock Overview Banners */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+        <div className="formula-stock-overview">
           <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200">
             <span className="text-[11px] font-semibold text-amber-800 block">{t.totalStockInTons}</span>
             <div className="text-xl font-bold font-mono text-amber-900 mt-1">
@@ -708,26 +679,27 @@ export const FormulaPage = () => {
         </div>
 
         {/* Processed Stock Items List */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-2">
+        <div className="formula-stock-grid">
+          {db.processedStock.length === 0 && <p className="formula-empty">{t.noProcessedMaterials}</p>}
           {db.processedStock.map(p => {
             const stockKg = Number(p.stockKg) || 0;
             const bags = Math.round((stockKg / 50) * 100) / 100;
             const tons = stockKg / 1000;
             const ratePerTon = { AFN: (p.averageCostPerKg || 0) * 1000, USD: (p.averageCostPerKgUsd || 0) * 1000 };
             const ratePerBag = { AFN: (p.averageCostPerKg || 0) * 50, USD: (p.averageCostPerKgUsd || 0) * 50 };
-            return (<div key={p.id} className="p-4 rounded-xl border border-slate-200 bg-white hover:border-amber-300 transition-all shadow-2xs flex flex-col justify-between">
+            return (<article key={p.id} className="formula-stock-card">
                 <div>
-                  <div className="flex items-start justify-between gap-2">
+                  <div className="formula-card-heading">
                     <h4 className="font-bold text-slate-900 text-sm">
                       {p.name}
                     </h4>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                    <span className="formula-stock-badge">
                       {tons.toFixed(2)} {t.tons}
                     </span>
                   </div>
 
                   {/* Stock Quantity Display according to selected view unit */}
-                  <div className="mt-3 p-3 bg-slate-50 rounded-xl border border-slate-100 space-y-1.5">
+                  <div className="formula-stock-quantity">
                     {stockViewUnit === 'ton' && (<div>
                         <span className="text-[10px] text-slate-500 block">{t.processedStockInTons}:</span>
                         <div className="text-2xl font-black font-mono text-amber-800">
@@ -775,7 +747,7 @@ export const FormulaPage = () => {
                   </div>
 
                   {/* Production Cost Rates Breakdown */}
-                  <div className="mt-3 pt-2 border-t border-slate-100 text-xs space-y-1">
+                  <div className="formula-card-rates">
                     <div className="flex justify-between items-center text-slate-600">
                       <span className="font-medium">{t.costPerTon}:</span>
                       <span className="font-mono font-bold text-amber-800">
@@ -797,23 +769,26 @@ export const FormulaPage = () => {
                   </div>
                 </div>
 
-                <div className="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400">
+                <div className="formula-card-footer">
                   <span>{t.processingDateLabel}: {p.lastUpdated}</span>
                   <span className="font-mono">ID: {String(p.id || '').slice(-6)}</span>
                 </div>
-              </div>);
+              </article>);
         })}
         </div>
-      </div>
+      </section>
 
       {/* Saved Formulated Items Section with Delete Option & Tons */}
-      <div className="formula-recipes order-1 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-        <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2 mb-4">
-          <Layers className="w-4 h-4 text-amber-600"/>
-          <span>{t.savedFormulasWithTons}</span>
-        </h3>
+      <section className="formula-recipes formula-library-section" aria-labelledby="formula-recipes-title">
+        <div className="formula-library-heading">
+          <div className="formula-section-title">
+            <span className="formula-section-icon"><Layers aria-hidden="true"/></span>
+            <h3 id="formula-recipes-title">{t.savedFormulasWithTons}</h3>
+          </div>
+          <span className="formula-section-count">{db.formulas.length}</span>
+        </div>
 
-        {db.formulas.length === 0 ? (<p className="text-xs text-slate-500 p-4 text-center">{t.noFormulaRegistered}</p>) : (<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {db.formulas.length === 0 ? (<p className="formula-empty">{t.noFormulaRegistered}</p>) : (<div className="formula-recipe-grid">
             {db.formulas.map(f => {
                 const formulaWeightKg = Number(f.totalWeightKg) || 0;
                 const formulaTons = formulaWeightKg / 1000;
@@ -821,16 +796,16 @@ export const FormulaPage = () => {
                 const costTon = { AFN: (f.costPerKg || 0) * 1000, USD: (f.costPerKgUsd || 0) * 1000 };
                 const costBag = { AFN: (f.costPerKg || 0) * 50, USD: (f.costPerKgUsd || 0) * 50 };
                 const linkedStock = db.processedStock.find(stock => stock.id === f.outputStockId);
-                return (<div key={f.id} className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-slate-50 transition-colors flex flex-col justify-between">
+                return (<article key={f.id} className={`formula-recipe-card ${loadedFormulaId === f.id ? 'is-loaded' : ''}`}>
                   <div>
-                    <div className="flex items-start justify-between gap-2">
+                    <div className="formula-card-heading">
                       <h4 className="font-bold text-slate-900 text-sm">{f.name}</h4>
-                      <button type="button" onClick={() => setFormulaToDelete(f.id)} className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer" title={t.deleteFormula}>
+                      <button type="button" onClick={() => setFormulaToDelete(f.id)} className="formula-delete-ingredient" aria-label={`${t.deleteFormula}: ${f.name}`} title={t.deleteFormula}>
                         <Trash2 className="w-4 h-4"/>
                       </button>
                     </div>
                     {f.description && (<p className="text-xs text-slate-600 mt-1">{f.description}</p>)}
-                    <div className="mt-3 pt-2 border-t border-slate-200/60 space-y-1.5 text-xs">
+                    <div className="formula-card-rates">
                       <div className="flex justify-between text-slate-600">
                         <span>{t.totalFormulaWeight}:</span>
                         <span className="font-mono font-bold text-slate-800">
@@ -868,32 +843,37 @@ export const FormulaPage = () => {
                     </div>
                   </div>
 
-                  <div className="mt-3 pt-2 border-t border-slate-200 text-[11px] text-slate-400">
+                  <div className="formula-card-footer">
                     {t.date}: {f.createdDate}
                   </div>
-                  <button type="button" onClick={() => handleLoadFormula(f)} className="mt-3 w-full px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm shadow-sm transition-colors cursor-pointer flex items-center justify-center gap-2">
+                  <button type="button" onClick={() => handleLoadFormula(f)} aria-pressed={loadedFormulaId === f.id} className="formula-load-button">
                     <FolderOpen className="w-5 h-5"/>
                     <span>{t.loadFormula}</span>
                   </button>
-                </div>);
+                </article>);
             })}
           </div>)}
-      </div>
+      </section>
 
       {/* Recent Production Batches with Tons */}
-      <div className="formula-log order-3 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-        <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2 mb-3">
-          <CalendarClock className="w-4 h-4 text-amber-600"/>
-          <span>{t.productionHistoryTons}</span>
-        </h3>
+      <section className="formula-log formula-library-section" aria-labelledby="formula-log-title">
+        <div className="formula-library-heading">
+          <div className="formula-section-title">
+            <span className="formula-section-icon"><CalendarClock aria-hidden="true"/></span>
+            <h3 id="formula-log-title">{t.productionHistoryTons}</h3>
+          </div>
+          <span className="formula-section-count">{Math.min(db.productionBatches.length, 8)}</span>
+        </div>
 
-        <div className="space-y-2.5">
+        <div className="formula-log-list">
+          {db.productionBatches.length === 0 && <p className="formula-empty">{t.noProductionBatches}</p>}
           {db.productionBatches.slice(0, 8).map(b => {
             const batchWeightKg = Number(b.totalWeightKg) || 0;
             const batchTons = batchWeightKg / 1000;
             const batchBags = Math.round((batchWeightKg / 50) * 100) / 100;
             const receivingStock = db.processedStock.find(stock => stock.id === b.processedStockId);
-            return (<div key={b.id} className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            return (<article key={b.id} className="formula-log-record">
+                <span className="formula-log-icon"><PackageCheck aria-hidden="true"/></span>
                 <div>
                   <h4 className="font-bold text-slate-900">{b.formulaName}</h4>
                   <span className="text-[11px] text-slate-500">
@@ -901,7 +881,7 @@ export const FormulaPage = () => {
                   </span>
                   {receivingStock && <span className="mt-1 block text-[11px] font-semibold text-amber-700">{batchLabels.batchDestination}: {receivingStock.name}</span>}
                 </div>
-                <div className="text-end">
+                <div className="formula-log-amount">
                   <span className="font-bold font-mono text-slate-900 text-sm block">
                     {batchTons.toFixed(2)} {t.tons}
                   </span>
@@ -909,10 +889,10 @@ export const FormulaPage = () => {
                     {batchBags} {t.bags} • {batchWeightKg.toLocaleString()} {t.kilo}
                   </span>
                 </div>
-              </div>);
+              </article>);
         })}
         </div>
-      </div>
+      </section>
 
       {/* In-app Confirmation Modal for Deleting Formula */}
       {formulaToDelete && (<div className="ui-overlay fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
@@ -941,7 +921,7 @@ export const FormulaPage = () => {
 
 const normalizeSearch = (value) => value?.toLocaleLowerCase().trim() || '';
 
-const RawMaterialCombobox = ({ materials, value, onChange, kiloLabel, lang }) => {
+const RawMaterialCombobox = ({ materials, value, onChange, kiloLabel, lang, inputId }) => {
     const selected = materials.find(material => material.id === value);
     const selectedName = selected?.name || '';
     const [query, setQuery] = useState(selectedName);
@@ -975,6 +955,7 @@ const RawMaterialCombobox = ({ materials, value, onChange, kiloLabel, lang }) =>
     return (<div className="relative">
       <Search className="absolute start-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none"/>
       <input
+        id={inputId}
         type="text"
         value={query}
         placeholder={placeholder}
