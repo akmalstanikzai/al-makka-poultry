@@ -40,12 +40,12 @@ export const ReportsPage = () => {
         reader.readAsText(file);
     };
     const getPeriodLabel = p => ({ daily: labels.day, weekly: labels.week, monthly: labels.month, custom: labels.custom, all: t.all }[p]);
-    return (<div className="workspace-page reports-page space-y-4">
+    return (<div className="workspace-page workspace-redesign reports-page space-y-4">
       {/* Header with period toggle and print */}
       <div className="page-toolbar print:hidden">
         {/* Period Selector & Print CTA */}
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex flex-wrap items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+          <div className="report-period-switch flex flex-wrap items-center bg-slate-100 p-1 rounded-xl border border-slate-200" role="group" aria-label={labels.summaryTitle}>
             {['daily', 'weekly', 'monthly', 'custom', 'all'].map((p) => (<button key={p} type="button" aria-pressed={period === p} onClick={() => setPeriod(p)} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${period === p
                 ? 'bg-amber-600 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'}`}>
@@ -65,7 +65,7 @@ export const ReportsPage = () => {
           <span>{importStatus}</span>
         </div>)}
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-3 print:hidden">
+      <div className="report-date-controls rounded-2xl border border-slate-200 bg-white p-3 print:hidden">
         <div className="flex flex-wrap items-end gap-4">
           {(period === 'daily' || period === 'weekly') && <label className="block text-xs font-semibold text-slate-700"><span className="mb-1 block">{period === 'weekly' ? labels.weekEnding : t.date}</span><input required type="date" value={selectedDate} onChange={event => setSelectedDate(event.target.value)} className="rounded-xl border border-slate-300 px-3 py-2 text-sm"/></label>}
           {period === 'monthly' && <label className="block text-xs font-semibold text-slate-700"><span className="mb-1 block">{labels.month}</span><input required type="month" value={selectedMonth} onChange={event => setSelectedMonth(event.target.value)} className="rounded-xl border border-slate-300 px-3 py-2 text-sm"/></label>}
@@ -82,7 +82,7 @@ export const ReportsPage = () => {
       {range.valid && <ReportDocument report={report} rangeLabel={rangeLabel} periodLabel={getPeriodLabel(period)} lang={lang} t={t}/>}
 
       {/* Database Backup & Restore / Reset Section (Print Hidden) */}
-      <details className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm print:hidden">
+      <details className="workspace-backup bg-white p-4 rounded-2xl border border-slate-200 shadow-sm print:hidden">
         <summary className="text-sm font-bold text-slate-700 flex items-center gap-2 cursor-pointer">
           <FileText className="w-4 h-4 text-amber-600"/>
           <span>{t.backupManagementTitle}</span>

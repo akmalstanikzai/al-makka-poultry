@@ -1,3 +1,4 @@
+import { FormSection } from '../components/FormSection';
 import { CurrencyAmounts } from '../components/CurrencyAmounts';
 import { RecordAvatar } from '../components/RecordAvatar';
 import { recordTone } from '../lib/recordAppearance';
@@ -233,7 +234,7 @@ export const InventoryPage = () => {
         return acc;
     }, { AFN: 0, USD: 0 });
     const lowStockCount = db.rawMaterials.filter(i => i.stockKg <= (i.lowStockThreshold ?? lowStockThreshold)).length;
-    return (<div className="workspace-page space-y-5">
+    return (<div className="workspace-page workspace-redesign raw-stock-page space-y-5">
       {/* Header with Title and Add Button */}
       <div className="page-toolbar">
 
@@ -243,6 +244,16 @@ export const InventoryPage = () => {
             <span>{t.addRawMaterial}</span>
           </button>
         </div>
+        <div className="relative w-full md:w-96">
+          <div className="absolute inset-y-0 start-0 flex items-center ps-3.5 pointer-events-none text-slate-400">
+            <Search className="w-4 h-4"/>
+          </div>
+          <input type="text" placeholder={t.searchPlaceholderInventory} value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="w-full ps-10 pe-4 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-amber-600 focus:ring-1 focus:ring-amber-600 transition-colors shadow-2xs"/>
+          {searchTerm && (<button type="button" onClick={() => setSearchTerm('')} className="absolute inset-y-0 end-0 pe-3 flex items-center text-slate-400 hover:text-slate-700 cursor-pointer">
+              <X className="w-4 h-4"/>
+            </button>)}
+        </div>
+
       </div>
 
       {/* Overview Stat Banners */}
@@ -289,21 +300,6 @@ export const InventoryPage = () => {
             <AlertTriangle className="w-6 h-6"/>
           </div>
         </div>
-      </div>
-
-      {/* SEARCH BAR & CATEGORY FILTER */}
-      <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
-        {/* Search input */}
-        <div className="relative w-full md:w-96">
-          <div className="absolute inset-y-0 start-0 flex items-center ps-3.5 pointer-events-none text-slate-400">
-            <Search className="w-4 h-4"/>
-          </div>
-          <input type="text" placeholder={t.searchPlaceholderInventory} value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="w-full ps-10 pe-4 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:border-amber-600 focus:ring-1 focus:ring-amber-600 transition-colors shadow-2xs"/>
-          {searchTerm && (<button type="button" onClick={() => setSearchTerm('')} className="absolute inset-y-0 end-0 pe-3 flex items-center text-slate-400 hover:text-slate-700 cursor-pointer">
-              <X className="w-4 h-4"/>
-            </button>)}
-        </div>
-
       </div>
 
       {/* Raw materials displayed as clean, scannable rows */}
@@ -420,6 +416,7 @@ export const InventoryPage = () => {
 
 
             <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+              <FormSection title={t.reporting.purchaseDetails} tone="blue">
               <TransactionDateField value={purchaseDate} onChange={setPurchaseDate} t={t}/>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -429,8 +426,19 @@ export const InventoryPage = () => {
                   <input type="text" required value={itemName} onChange={(e) => handleMaterialNameChange(e.target.value)} placeholder={t.materialName} list="raw-material-name-list" autoComplete="off" className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-amber-600 shadow-2xs"/><datalist id="raw-material-name-list">{db.rawMaterials.map(item=><option key={item.id} value={item.name}/>)}</datalist>{itemName.trim() && <span className={`block mt-1 text-[10px] font-semibold ${existingMaterial ? 'text-emerald-700' : 'text-blue-700'}`}>{existingMaterial ? t.existingStockWillRestock : t.newStockWillCreate}</span>}
                 </div>
 
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    {t.customThresholdOpt}
+                  </label>
+                  <input type="number" min="0" step="any" value={threshold} onChange={(e) => setThreshold(e.target.value)} placeholder={`${t.defaultPrefix} ${lowStockThreshold}`} className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 font-mono focus:outline-none focus:border-amber-600 shadow-2xs"/>
+                  <p className="text-[10px] text-slate-500 mt-1">
+                    {t.lowStockExplExplanation}
+                  </p>
+                </div>
               </div>
 
+              </FormSection>
+              <FormSection title={`${t.quantity} · ${t.purchasePricePerSelectedUnit}`} tone="teal">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -449,21 +457,15 @@ export const InventoryPage = () => {
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     {t.purchasePricePerSelectedUnit} — {t[stockUnit] || stockUnit} ({currency}) *
                   </label>
-                  <select value={currency} onChange={(e) => setCurrency(e.target.value)} className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold mb-2"><option value="AFN">AFN</option><option value="USD">USD</option></select>
+                  <select aria-label={t.currencyLabel} value={currency} onChange={(e) => setCurrency(e.target.value)} className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold mb-2"><option value="AFN">AFN</option><option value="USD">USD</option></select>
                   <input type="number" min="0" step="any" required value={unitPrice} onChange={(e) => setUnitPrice(e.target.value)} className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 font-mono focus:outline-none focus:border-amber-600 shadow-2xs"/>
                 </div>
               </div>
 
+              </FormSection>
+              <FormSection title={`${t.supplier} · ${t.paidAmount}`} tone="purple">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    {t.customThresholdOpt}
-                  </label>
-                  <input type="number" min="0" step="any" value={threshold} onChange={(e) => setThreshold(e.target.value)} placeholder={`${t.defaultPrefix} ${lowStockThreshold}`} className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 font-mono focus:outline-none focus:border-amber-600 shadow-2xs"/>
-                  <p className="text-[10px] text-slate-500 mt-1">
-                    {t.lowStockExplExplanation}
-                  </p>
-                </div>
+
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -500,6 +502,7 @@ export const InventoryPage = () => {
               </div>
 
               {/* Total Calculation Banner */}
+              </FormSection>
               <div className="p-3 bg-amber-50/70 rounded-xl border border-amber-200 flex items-center justify-between">
                 <div>
                   <span className="text-xs text-slate-600 block">{t.totalBill}: <strong className="font-mono text-slate-900">{totalBillCalculated.toLocaleString()} {currency}</strong></span>
@@ -578,7 +581,7 @@ export const InventoryPage = () => {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div><label className="block text-xs font-semibold text-slate-700 mb-1">{t.purchaseUnit}</label><select value={restockUnit} onChange={(e) => { setRestockUnit(e.target.value); setRestockPrice(''); }} className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm"><option value="kg">{t.kg}</option><option value="bag">{t.bag}</option><option value="ton">{t.ton}</option></select></div>
                 <div><label className="block text-xs font-semibold text-slate-700 mb-1">{t.quantity}</label><input required type="number" min="0.001" step="any" value={restockQuantity} onChange={(e) => setRestockQuantity(e.target.value)} className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono"/></div>
-                <div><label className="block text-xs font-semibold text-slate-700 mb-1">{t.purchasePricePerSelectedUnit} — {t[restockUnit] || restockUnit} ({restockCurrency})</label><select value={restockCurrency} onChange={(e) => setRestockCurrency(e.target.value)} className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold mb-2"><option value="AFN">AFN</option><option value="USD">USD</option></select><input required type="number" min="0" step="any" value={restockPrice} onChange={(e) => setRestockPrice(e.target.value)} className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono"/></div>
+                <div><label className="block text-xs font-semibold text-slate-700 mb-1">{t.purchasePricePerSelectedUnit} — {t[restockUnit] || restockUnit} ({restockCurrency})</label><select aria-label={t.currencyLabel} value={restockCurrency} onChange={(e) => setRestockCurrency(e.target.value)} className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold mb-2"><option value="AFN">AFN</option><option value="USD">USD</option></select><input required type="number" min="0" step="any" value={restockPrice} onChange={(e) => setRestockPrice(e.target.value)} className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono"/></div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div><label className="block text-xs font-semibold text-slate-700 mb-1">{t.supplier}</label><input value={restockSupplier} onChange={(e) => handleRestockSupplierChange(e.target.value)} list="restock-suppliers" className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm"/><datalist id="restock-suppliers">{db.suppliers.map(supplier => <option key={supplier.id} value={supplier.name}/>)}</datalist></div>

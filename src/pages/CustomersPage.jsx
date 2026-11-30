@@ -1,3 +1,6 @@
+import { HistoryTypeBadge } from '../components/HistoryTypeBadge';
+import { experienceCopy } from '../lib/experienceCopy';
+import { FormSection } from '../components/FormSection';
 import { CurrencyAmounts } from '../components/CurrencyAmounts';
 import { RecordAvatar } from '../components/RecordAvatar';
 import { recordTone } from '../lib/recordAppearance';
@@ -13,11 +16,12 @@ import { isCanonicalSupplierName } from '../lib/partyRoles';
 import { getTransactionActivityTime, sortTransactionsNewestFirst } from '../lib/transactionSort';
 import { getTransactionEntryDetails } from '../lib/transactionDetails';
 import { getSaleLineItems, saleUnitLabel } from '../lib/saleLineItems';
-import { Users, Search, Phone, MapPin, Trash2, X, Printer, History, Wallet, DollarSign, Receipt, ArrowDownLeft, ChevronDown, ChevronUp, CheckCircle, Wheat, Pencil, HandCoins, Truck } from 'lucide-react';
+import { Users, Search, Phone, MapPin, Trash2, X, Printer, History, Wallet, DollarSign, ArrowDownLeft, ChevronDown, ChevronUp, CheckCircle, Wheat, Pencil, HandCoins, Truck } from 'lucide-react';
 const unitMultiplierKg = unit => unit === 'ton' ? 1000 : unit === 'bag' ? 50 : 1;
 const latestSaleTime = customer => (customer.transactions || []).reduce((latest, transaction) => transaction.type === 'sale' && (transaction.status || 'active') === 'active' ? Math.max(latest, getTransactionActivityTime(transaction)) : latest, 0);
 export const CustomersPage = () => {
     const { db, t, lang, deleteCustomer, updateCustomer, updateCustomerTransaction, voidCustomerTransaction, receiveCustomerPayment, addCustomerAccountEntry, settleCustomerWithRawMaterial, getLocalizedTxType, getLocalizedTxDesc } = useDatabase();
+    const copy = experienceCopy[lang] || experienceCopy.en;
     const [rawDate, setRawDate] = useState(() => localDateValue());
     const [paymentDate, setPaymentDate] = useState(() => localDateValue());
     const [searchTerm, setSearchTerm] = useState('');
@@ -291,7 +295,7 @@ export const CustomersPage = () => {
         }
         return true;
     }).sort((first, second) => latestSaleTime(second) - latestSaleTime(first));
-    return (<div className="workspace-page space-y-6">
+    return (<div className="workspace-page workspace-redesign customers-page space-y-6">
       {/* Header with Title and Search */}
       <div className="page-toolbar">
 
@@ -367,7 +371,7 @@ export const CustomersPage = () => {
       {/* Comprehensive Row Layout / Line Structure Container */}
       <div className="content-panel bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         {/* Table Toolbar & Filters */}
-        <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
+        <div className="panel-heading p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
           <div className="flex items-center gap-2">
             <Users className="w-4 h-4 text-blue-600"/>
             <h3 className="font-bold text-sm text-slate-900">
@@ -378,22 +382,22 @@ export const CustomersPage = () => {
 
           {/* Quick Filter Buttons */}
           <div className="flex w-full flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 text-xs sm:w-auto">
-            <button type="button" onClick={() => setStatusFilter('all')} className={`px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer ${statusFilter === 'all'
+            <button type="button" aria-pressed={statusFilter === 'all'} onClick={() => setStatusFilter('all')} className={`px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer ${statusFilter === 'all'
             ? 'bg-blue-600 text-white shadow-xs'
             : 'text-slate-600 hover:text-slate-900'}`}>
               {t.allUnits} ({customers.length})
             </button>
-            <button type="button" onClick={() => setStatusFilter('debtors')} className={`px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer ${statusFilter === 'debtors'
+            <button type="button" aria-pressed={statusFilter === 'debtors'} onClick={() => setStatusFilter('debtors')} className={`px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer ${statusFilter === 'debtors'
             ? 'bg-rose-600 text-white shadow-xs'
             : 'text-slate-600 hover:text-slate-900'}`}>
               {t.debtors} ({debtorCount})
             </button>
-            <button type="button" onClick={() => setStatusFilter('settled')} className={`px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer ${statusFilter === 'settled'
+            <button type="button" aria-pressed={statusFilter === 'settled'} onClick={() => setStatusFilter('settled')} className={`px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer ${statusFilter === 'settled'
             ? 'bg-emerald-600 text-white shadow-xs'
             : 'text-slate-600 hover:text-slate-900'}`}>
               {t.settled} ({settledCustomerCount})
             </button>
-            <button type="button" onClick={() => setStatusFilter('customerCredit')} className={`px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer ${statusFilter === 'customerCredit'
+            <button type="button" aria-pressed={statusFilter === 'customerCredit'} onClick={() => setStatusFilter('customerCredit')} className={`px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer ${statusFilter === 'customerCredit'
             ? 'bg-amber-600 text-white shadow-xs'
             : 'text-slate-600 hover:text-slate-900'}`}>
               {t.weOweThem} ({customerCreditCount})
@@ -429,7 +433,7 @@ export const CustomersPage = () => {
                         <span className="mb-1 block text-[10px] font-semibold text-slate-500 2xl:hidden">{t.nameAndFarm}</span>
                         <div className="account-identity flex items-center gap-2">
                           <RecordAvatar id={cust.id} name={cust.name}/>
-                          <button type="button" onClick={() => toggleExpand(cust.id)} className="p-1 rounded-md text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer" title={t.toggleHistoryTooltip}>
+                          <button type="button" aria-expanded={isExpanded} aria-controls={isExpanded ? `history-${cust.id}` : undefined} onClick={() => toggleExpand(cust.id)} className="p-1 rounded-md text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer" title={t.toggleHistoryTooltip}>
                             {isExpanded ? <ChevronUp className="w-4 h-4 text-blue-600"/> : <ChevronDown className="w-4 h-4"/>}
                           </button>
                           <div>
@@ -500,7 +504,7 @@ export const CustomersPage = () => {
                       <td className="min-w-0 px-3 py-3 2xl:px-4 2xl:py-3.5 2xl:text-center">
                         <span className="mb-1 block text-[10px] font-semibold text-slate-500 2xl:hidden">{t.transactionHistory}</span>
                         <div className="flex flex-wrap items-center gap-1.5 2xl:justify-center">
-                          <button type="button" onClick={() => toggleExpand(cust.id)} className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${isExpanded
+                          <button type="button" aria-expanded={isExpanded} aria-controls={isExpanded ? `history-${cust.id}` : undefined} onClick={() => toggleExpand(cust.id)} className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${isExpanded
                     ? 'bg-blue-600 text-white'
                     : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}`}>
                             <History className="w-3.5 h-3.5"/>
@@ -535,12 +539,12 @@ export const CustomersPage = () => {
                     {/* Inline Expandable Transaction Histories Row */}
                     {isExpanded && (<tr className="account-history-row block min-w-0 rounded-xl border border-slate-200 bg-slate-50/90">
                         <td colSpan={7} className="block min-w-0 p-2 sm:p-4 2xl:table-cell">
-                          <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
-                            <div className="flex flex-col gap-2 border-b border-slate-200 bg-slate-100/70 p-3 sm:flex-row sm:items-center sm:justify-between">
+                          <div id={`history-${cust.id}`} className="account-history-panel min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
+                            <div className="account-history-heading flex flex-col gap-2 border-b border-slate-200 bg-slate-100/70 p-3 sm:flex-row sm:items-center sm:justify-between">
                               <div className="flex min-w-0 items-center gap-2">
                                 <History className="w-4 h-4 text-blue-600"/>
                                 <span className="min-w-0 break-words font-bold text-xs text-slate-800">
-                                  {t.detailedTransactionRecordFor} {cust.name}
+                                  {copy.historyTitle} · {cust.name}
                                 </span>
                               </div>
                               <button type="button" onClick={() => { setStatementMode('current'); setSelectedHistoryCustomer(cust); }} className="text-xs font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1 cursor-pointer">
@@ -550,30 +554,30 @@ export const CustomersPage = () => {
                             </div>
 
                             {cust.transactions && cust.transactions.length > 0 ? (<>
-                              <div className="grid gap-3 p-3 2xl:hidden">
-                                {sortTransactionsNewestFirst(cust.transactions).map((tr) => (<article key={tr.id} className={`min-w-0 rounded-xl border border-slate-200 p-3 ${(tr.status || 'active') !== 'active' ? 'bg-slate-50 opacity-70' : 'bg-white'}`}>
-                                  <div className="flex flex-wrap items-start justify-between gap-2">
+                              <div className="transaction-list grid gap-3 p-3 2xl:hidden">
+                                {sortTransactionsNewestFirst(cust.transactions).map((tr) => (<article key={tr.id} data-transaction-type={tr.type} className={`transaction-card min-w-0 rounded-xl border border-slate-200 p-3 ${(tr.status || 'active') !== 'active' ? 'bg-slate-50 opacity-70' : 'bg-white'}`}>
+                                  <div className="transaction-card-heading flex flex-wrap items-start justify-between gap-2">
                                     <div className="flex min-w-0 flex-wrap items-center gap-2">
-                                      <span className="font-mono text-xs text-slate-600">{tr.date}</span>
-                                      {tr.type === 'sale' ? (<span className="inline-flex items-center gap-1 rounded bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700"><Receipt className="h-3 w-3"/>{getLocalizedTxType(tr.type)}</span>) : ['cash_given', 'transport_fee'].includes(tr.type) ? (<span className="inline-flex items-center gap-1 rounded bg-violet-50 px-2 py-0.5 text-[10px] font-bold text-violet-700"><HandCoins className="h-3 w-3"/>{getLocalizedTxType(tr.type)}</span>) : (<span className="inline-flex items-center gap-1 rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700"><ArrowDownLeft className="h-3 w-3"/>{getLocalizedTxType(tr.type)}</span>)}
+                                      <time dateTime={tr.date} className="font-mono text-xs text-slate-600">{tr.date}</time>
+                                      <HistoryTypeBadge type={tr.type} label={getLocalizedTxType(tr.type)}/>
                                     </div>
                                     <div className="flex shrink-0 items-center gap-1 print:hidden">
                                       <button type="button" disabled={(tr.status || 'active') !== 'active'} onClick={() => setEditingHistoryEntry({ partyId: cust.id, partyName: cust.name, transaction: tr })} className="rounded-lg bg-blue-50 p-2 text-blue-700 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-40" title={t.editHistoryEntry} aria-label={t.editHistoryEntry}><Pencil className="h-4 w-4"/></button>
                                       <button type="button" disabled={(tr.status || 'active') !== 'active'} onClick={() => setDeletingHistoryEntry({ partyId: cust.id, partyName: cust.name, transaction: tr })} className="rounded-lg bg-rose-50 p-2 text-rose-700 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-40" title={t.voidHistoryEntry} aria-label={t.voidHistoryEntry}><Trash2 className="h-4 w-4"/></button>
                                     </div>
                                   </div>
-                                  <div className="mt-3 min-w-0 break-words rounded-lg bg-slate-50 p-2 text-xs font-medium text-slate-700">
+                                  <div className="transaction-description mt-3 min-w-0 break-words rounded-lg bg-slate-50 p-2 text-xs font-medium text-slate-700">
                                     <span className="mb-1 block text-[10px] font-semibold text-slate-500">{t.descOrGoods}</span>
                                     {renderSaleItems(tr)}
                                     {renderCustomerTransactionText(tr, cust)}
                                     {((tr.status || 'active') !== 'active' || tr.reversalOf) && <div className="mt-1"><span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-700">{tr.reversalOf ? t.replacementEntry : (tr.status === 'voided' ? t.voided : t.corrected)}</span>{tr.correctionReason && <span className="ms-2 text-[10px] text-slate-500">{tr.correctionReason}</span>}</div>}
                                   </div>
-                                  <dl className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3 lg:grid-cols-5">
-                                    <div className="min-w-0 rounded-lg border border-slate-100 p-2"><dt className="text-[10px] text-slate-500">{t.quantity}</dt><dd className="mt-1 break-words font-mono text-slate-700">{tr.quantityKg != null ? `${Number(tr.quantityKg).toLocaleString()} kg` : '-'}</dd></div>
-                                    <div className="min-w-0 rounded-lg border border-slate-100 p-2"><dt className="text-[10px] text-slate-500">{t.unitPriceKilo}</dt><dd className="mt-1 break-words font-mono text-slate-700">{tr.unitPrice != null ? `${Number(tr.unitPrice).toLocaleString()} ${tr.currency || 'AFN'}` : '-'}</dd></div>
-                                    <div className="min-w-0 rounded-lg border border-slate-100 p-2"><dt className="text-[10px] text-slate-500">{t.invoiceAmount}</dt><dd className="mt-1 break-words font-mono font-bold text-slate-900">{tr.amount ? `${tr.amount.toLocaleString()} ${tr.currency || 'AFN'}` : '-'}</dd></div>
-                                    <div className="min-w-0 rounded-lg border border-slate-100 p-2"><dt className="text-[10px] text-slate-500">{t.paymentOrDebtReduction}</dt><dd className="mt-1 break-words font-mono font-bold text-emerald-700">{['cash_given', 'transport_fee'].includes(tr.type) ? '-' : `${Number(tr.paidAmount || 0).toLocaleString()} ${tr.currency || 'AFN'}`}</dd></div>
-                                    <div className="col-span-2 min-w-0 rounded-lg border border-slate-100 p-2 sm:col-span-1"><dt className="text-[10px] text-slate-500">{t.remainingDebtBalance}</dt><dd className="mt-1 break-words font-mono font-bold text-rose-700">{Number(tr.accountBalanceAfter ?? tr.remainingAmount ?? 0).toLocaleString()} {tr.currency || 'AFN'}</dd></div>
+                                  <dl className="transaction-metrics mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3 lg:grid-cols-5">
+                                    <div className="min-w-0 rounded-lg border border-slate-100 p-2"><dt className="text-[10px] text-slate-500">{copy.quantity}</dt><dd className="mt-1 break-words font-mono text-slate-700">{tr.quantityKg != null ? `${Number(tr.quantityKg).toLocaleString('en-US')} kg` : '-'}</dd></div>
+                                    <div className="min-w-0 rounded-lg border border-slate-100 p-2"><dt className="text-[10px] text-slate-500">{copy.priceKg}</dt><dd className="mt-1 break-words font-mono text-slate-700">{tr.unitPrice != null ? `${Number(tr.unitPrice).toLocaleString('en-US')} ${tr.currency || 'AFN'}` : '-'}</dd></div>
+                                    <div className="min-w-0 rounded-lg border border-slate-100 p-2"><dt className="text-[10px] text-slate-500">{copy.totalValue}</dt><dd className="mt-1 break-words font-mono font-bold text-slate-900">{tr.amount ? `${tr.amount.toLocaleString('en-US')} ${tr.currency || 'AFN'}` : '-'}</dd></div>
+                                    <div className="min-w-0 rounded-lg border border-slate-100 p-2"><dt className="text-[10px] text-slate-500">{t.paymentOrDebtReduction}</dt><dd className="mt-1 break-words font-mono font-bold text-emerald-700">{['cash_given', 'transport_fee'].includes(tr.type) ? '-' : `${Number(tr.paidAmount || 0).toLocaleString('en-US')} ${tr.currency || 'AFN'}`}</dd></div>
+                                    <div className="col-span-2 min-w-0 rounded-lg border border-slate-100 p-2 sm:col-span-1"><dt className="text-[10px] text-slate-500">{copy.balanceAfter}</dt><dd className="mt-1 break-words font-mono font-bold text-rose-700">{Number(tr.accountBalanceAfter ?? tr.remainingAmount ?? 0).toLocaleString('en-US')} {tr.currency || 'AFN'}</dd></div>
                                   </dl>
                                 </article>))}
                               </div>
@@ -584,25 +588,19 @@ export const CustomersPage = () => {
                                       <th className="py-2 px-3 text-start">{t.dateCol}</th>
                                       <th className="py-2 px-3 text-start">{t.transactionType}</th>
                                       <th className="py-2 px-3 text-start">{t.descOrGoods}</th>
-                                      <th className="py-2 px-3 text-start">{t.quantity}</th>
-                                      <th className="py-2 px-3 text-start">{t.unitPriceKilo}</th>
-                                      <th className="py-2 px-3 text-start">{t.invoiceAmount}</th>
+                                      <th className="py-2 px-3 text-start">{copy.quantity}</th>
+                                      <th className="py-2 px-3 text-start">{copy.priceKg}</th>
+                                      <th className="py-2 px-3 text-start">{copy.totalValue}</th>
                                       <th className="py-2 px-3 text-start">{t.paymentOrDebtReduction}</th>
-                                      <th className="py-2 px-3 text-start">{t.remainingDebtBalance}</th>
+                                      <th className="py-2 px-3 text-start">{copy.balanceAfter}</th>
                                       <th className="py-2 px-3 text-center print:hidden">{t.actions}</th>
                                     </tr>
                                   </thead>
                                   <tbody className="divide-y divide-slate-100">
-                                    {sortTransactionsNewestFirst(cust.transactions).map((tr) => (<tr key={tr.id} className={`hover:bg-slate-50/50 ${(tr.status || 'active') !== 'active' ? 'bg-slate-50 opacity-70' : ''}`}>
+                                    {sortTransactionsNewestFirst(cust.transactions).map((tr) => (<tr key={tr.id} data-transaction-type={tr.type} className={`transaction-table-row hover:bg-slate-50/50 ${(tr.status || 'active') !== 'active' ? 'bg-slate-50 opacity-70' : ''}`}>
                                         <td className="py-2.5 px-3 font-mono text-slate-600">{tr.date}</td>
                                         <td className="py-2.5 px-3">
-                                          {tr.type === 'sale' ? (<span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded">
-                                              <Receipt className="w-3 h-3"/>
-                                              {getLocalizedTxType(tr.type)}
-                                            </span>) : ['cash_given', 'transport_fee'].includes(tr.type) ? (<span className="inline-flex items-center gap-1 rounded bg-violet-50 px-2 py-0.5 text-[10px] font-bold text-violet-700"><HandCoins className="h-3 w-3"/>{getLocalizedTxType(tr.type)}</span>) : (<span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
-                                              <ArrowDownLeft className="w-3 h-3"/>
-                                              {getLocalizedTxType(tr.type)}
-                                            </span>)}
+                                          <HistoryTypeBadge type={tr.type} label={getLocalizedTxType(tr.type)}/>
                                         </td>
                                         <td className="min-w-[280px] max-w-[380px] whitespace-normal break-words py-2.5 px-3 text-slate-700 font-medium">
                                           {renderSaleItems(tr)}
@@ -610,19 +608,19 @@ export const CustomersPage = () => {
                                           {((tr.status || 'active') !== 'active' || tr.reversalOf) && <div className="mt-1"><span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-700">{tr.reversalOf ? t.replacementEntry : (tr.status === 'voided' ? t.voided : t.corrected)}</span>{tr.correctionReason && <span className="ms-2 text-[10px] text-slate-500">{tr.correctionReason}</span>}</div>}
                                         </td>
                                         <td className="py-2.5 px-3 font-mono text-slate-700">
-                                          {tr.quantityKg != null ? `${Number(tr.quantityKg).toLocaleString()} kg` : '-'}
+                                          {tr.quantityKg != null ? `${Number(tr.quantityKg).toLocaleString('en-US')} kg` : '-'}
                                         </td>
                                         <td className="py-2.5 px-3 font-mono text-slate-700">
-                                          {tr.unitPrice != null ? `${Number(tr.unitPrice).toLocaleString()} ${tr.currency || 'AFN'}` : '-'}
+                                          {tr.unitPrice != null ? `${Number(tr.unitPrice).toLocaleString('en-US')} ${tr.currency || 'AFN'}` : '-'}
                                         </td>
                                         <td className="py-2.5 px-3 font-mono font-bold text-slate-900">
-                                          {tr.amount ? `${tr.amount.toLocaleString()} ${tr.currency || 'AFN'}` : '-'}
+                                          {tr.amount ? `${tr.amount.toLocaleString('en-US')} ${tr.currency || 'AFN'}` : '-'}
                                         </td>
                                         <td className="py-2.5 px-3 font-mono font-bold text-emerald-700">
-                                          {['cash_given', 'transport_fee'].includes(tr.type) ? '-' : `${Number(tr.paidAmount || 0).toLocaleString()} ${tr.currency || 'AFN'}`}
+                                          {['cash_given', 'transport_fee'].includes(tr.type) ? '-' : `${Number(tr.paidAmount || 0).toLocaleString('en-US')} ${tr.currency || 'AFN'}`}
                                         </td>
                                         <td className="py-2.5 px-3 font-mono font-bold text-rose-700">
-                                          {Number(tr.accountBalanceAfter ?? tr.remainingAmount ?? 0).toLocaleString()} {tr.currency || 'AFN'}
+                                          {Number(tr.accountBalanceAfter ?? tr.remainingAmount ?? 0).toLocaleString('en-US')} {tr.currency || 'AFN'}
                                         </td>
                                         <td className="py-2.5 px-3 print:hidden">
                                           <div className="flex items-center justify-center gap-1">
@@ -686,7 +684,7 @@ export const CustomersPage = () => {
               <button type="button" onClick={()=>setAccountEntryType('transport_fee')} className={`rounded-xl border p-3 text-start transition-colors ${accountEntryType==='transport_fee'?'border-violet-500 bg-violet-50 text-violet-800':'border-slate-200 hover:bg-slate-50'}`}><Truck className="mb-2 h-5 w-5"/><strong className="block text-xs">{t.transportFeeEntry}</strong></button>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <CustomerEditField label={t.currency}><select value={accountEntryCurrency} onChange={event=>{setAccountEntryCurrency(event.target.value);setAccountEntryAmount('');}} className={customerEditControlClass}><option value="AFN">AFN</option><option value="USD">USD</option></select></CustomerEditField>
+              <CustomerEditField label={t.currencyLabel}><select value={accountEntryCurrency} onChange={event=>{setAccountEntryCurrency(event.target.value);setAccountEntryAmount('');}} className={customerEditControlClass}><option value="AFN">AFN</option><option value="USD">USD</option></select></CustomerEditField>
               <CustomerEditField label={t.accountEntryAmount}><input required type="text" inputMode="decimal" value={accountEntryAmount} onChange={event=>setAccountEntryAmount(normalizeDecimalInput(event.target.value))} className={`${customerEditControlClass} font-mono`}/></CustomerEditField>
               <CustomerEditField label={t.accountEntryDate}><input required type="date" value={accountEntryDate} onChange={event=>setAccountEntryDate(event.target.value)} className={customerEditControlClass}/></CustomerEditField>
             </div>
@@ -710,15 +708,17 @@ export const CustomersPage = () => {
         <div className="w-full max-w-2xl max-h-[92vh] overflow-y-auto bg-white rounded-2xl shadow-2xl border border-slate-200 p-6 text-slate-900">
           <div className="flex items-center justify-between mb-4"><div><h3 className="font-bold flex items-center gap-2"><Pencil className="w-5 h-5 text-blue-600"/>{t.editCustomer}</h3><p className="text-xs text-slate-500 mt-1">{t.customerEditNotice}</p></div><button type="button" onClick={()=>setEditingCustomer(null)} aria-label={t.cancel} className="text-slate-400 hover:text-slate-700"><X className="w-5 h-5"/></button></div>
           <form onSubmit={handleCustomerEdit} className="space-y-5">
+            <FormSection title={t.contactAndAddress} tone="blue">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <CustomerEditField label={t.customerNameLabel}><input required value={customerEdit.name} onChange={event=>setCustomerEdit({...customerEdit,name:event.target.value})} className={customerEditControlClass}/></CustomerEditField>
               <CustomerEditField label={t.phone}><input inputMode="numeric" value={customerEdit.phone} onChange={event=>setCustomerEdit({...customerEdit,phone:event.target.value.replace(/\D/g,'').slice(0,10)})} className={customerEditControlClass}/></CustomerEditField>
               <div className="sm:col-span-2"><CustomerEditField label={t.address}><textarea rows="2" value={customerEdit.address} onChange={event=>setCustomerEdit({...customerEdit,address:event.target.value})} className={`${customerEditControlClass} resize-none`}/></CustomerEditField></div>
             </div>
-            <div className="border-t border-slate-200 pt-4"><h4 className="font-bold text-sm mb-3">{t.financialAmounts}</h4><div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            </FormSection>
+            <FormSection title={t.financialAmounts} tone="teal"><div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <CurrencyCustomerEdit t={t} currency="AFN" total={customerEdit.totalPurchasedAmount} cash={customerEdit.totalPaid} raw={customerEdit.rawSettledAmount} charges={customerEdit.accountCharges} onTotal={value=>setCustomerEdit({...customerEdit,totalPurchasedAmount:value})} onCash={value=>setCustomerEdit({...customerEdit,totalPaid:value})} onRaw={value=>setCustomerEdit({...customerEdit,rawSettledAmount:value})}/>
               <CurrencyCustomerEdit t={t} currency="USD" total={customerEdit.totalPurchasedAmountUsd} cash={customerEdit.totalPaidUsd} raw={customerEdit.rawSettledAmountUsd} charges={customerEdit.accountChargesUsd} onTotal={value=>setCustomerEdit({...customerEdit,totalPurchasedAmountUsd:value})} onCash={value=>setCustomerEdit({...customerEdit,totalPaidUsd:value})} onRaw={value=>setCustomerEdit({...customerEdit,rawSettledAmountUsd:value})}/>
-            </div></div>
+            </div></FormSection>
             {customerEditError&&<p className="text-xs font-semibold text-rose-700">{customerEditError}</p>}
             <div className="flex justify-end gap-3 border-t pt-4"><button type="button" onClick={()=>setEditingCustomer(null)} className="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold">{t.cancel}</button><button type="submit" className="px-5 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold">{t.save}</button></div>
           </form>
@@ -741,7 +741,7 @@ export const CustomersPage = () => {
               <div><label className="block text-xs font-semibold text-slate-700 mb-1">{t.purchasePricePerSelectedUnit} — {t[rawUnit] || rawUnit} ({rawCurrency})</label><input required type="number" min="0.001" step="any" value={rawUnitPrice} onChange={event=>setRawUnitPrice(event.target.value)} className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono"/></div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div><label className="block text-xs font-semibold text-slate-700 mb-1">{t.currency}</label><select value={rawCurrency} onChange={event=>setRawCurrency(event.target.value)} className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm"><option value="AFN">AFN</option><option value="USD">USD</option></select></div>
+              <div><label className="block text-xs font-semibold text-slate-700 mb-1">{t.currency}</label><select aria-label={t.currencyLabel} value={rawCurrency} onChange={event=>setRawCurrency(event.target.value)} className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm"><option value="AFN">AFN</option><option value="USD">USD</option></select></div>
               <div><label className="block text-xs font-semibold text-slate-700 mb-1">{t.thresholdLimitLabel}</label><input type="number" min="0" step="any" value={rawThreshold} onChange={event=>setRawThreshold(event.target.value)} className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-mono"/></div>
               <div><label className="block text-xs font-semibold text-slate-700 mb-1">{t.goodsNotes}</label><input value={rawNotes} onChange={event=>setRawNotes(event.target.value)} className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm"/></div>
             </div>
@@ -785,7 +785,7 @@ export const CustomersPage = () => {
                   {t.cashReceived} ({paymentCurrency}) *
                 </label>
                 <div className="relative">
-                  <select value={paymentCurrency} onChange={(e) => { setPaymentCurrency(e.target.value); setReceivedAmount(''); }} className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold mb-2"><option value="AFN">AFN</option><option value="USD">USD</option></select>
+                  <select aria-label={t.currencyLabel} value={paymentCurrency} onChange={(e) => { setPaymentCurrency(e.target.value); setReceivedAmount(''); }} className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold mb-2"><option value="AFN">AFN</option><option value="USD">USD</option></select>
                   <input type="text" required inputMode="decimal" value={receivedAmount} onChange={(e) => setReceivedAmount(normalizeDecimalInput(e.target.value))} className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-amber-600 shadow-2xs"/>
                   <span className="absolute end-3 top-2.5 text-xs text-slate-500 font-medium">
                     {t.currency}

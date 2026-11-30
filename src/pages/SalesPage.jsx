@@ -1,3 +1,4 @@
+import { FormSection } from '../components/FormSection';
 import { CurrencyAmounts } from '../components/CurrencyAmounts';
 import { recordTone } from '../lib/recordAppearance';
 import { TransactionDateField } from '../components/TransactionDateField';
@@ -182,7 +183,7 @@ export const SalesPage = () => {
     const totalSalesProfit = db.sales.reduce((acc, s) => { acc[s.currency === 'USD' ? 'USD' : 'AFN'] += s.profit; return acc; }, { AFN: 0, USD: 0 });
     const totalReceivables = db.sales.reduce((acc, s) => { acc[s.currency === 'USD' ? 'USD' : 'AFN'] += s.remainingAmount; return acc; }, { AFN: 0, USD: 0 });
     const totalVolumeKg = db.sales.reduce((acc, s) => acc + s.quantityKg, 0);
-    return (<div className="workspace-page space-y-6">
+    return (<div className="workspace-page workspace-redesign sales-page space-y-6">
       {/* Header */}
       <div className="page-toolbar">
 
@@ -264,7 +265,7 @@ export const SalesPage = () => {
 
       {/* Sales Invoices List */}
       <div className="content-panel bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-slate-100 flex items-center justify-between">
+        <div className="panel-heading p-4 border-b border-slate-100 flex items-center justify-between">
           <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
             <Receipt className="w-4 h-4 text-amber-600"/>
             <span>{t.salesTitle} ({filteredSales.length})</span>
@@ -358,6 +359,7 @@ export const SalesPage = () => {
             </div>
 
             <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+              <FormSection title={t.reporting.salesDetails} tone="blue">
               <TransactionDateField value={saleDate} onChange={setSaleDate} t={t}/>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700">{t.invoiceNumber} *</label>
@@ -365,10 +367,12 @@ export const SalesPage = () => {
                 {isDuplicateBillNumber&&<p className="mt-1 text-xs font-semibold text-rose-700" role="alert">{t.duplicateBillNumber}</p>}
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">{t.currency} *</label>
-                <select value={currency} onChange={(e) => setCurrency(e.target.value)} className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold"><option value="AFN">AFN</option><option value="USD">USD</option></select>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">{t.currencyLabel} *</label>
+                <select aria-label={t.currencyLabel} value={currency} onChange={(e) => setCurrency(e.target.value)} className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold"><option value="AFN">AFN</option><option value="USD">USD</option></select>
               </div>
 
+              </FormSection>
+              <FormSection title={t.contactAndAddress} tone="purple">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -388,7 +392,8 @@ export const SalesPage = () => {
 
               </div>
 
-              <section className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3 space-y-3">
+              </FormSection>
+              <section className="sale-items-section rounded-2xl border border-slate-200 bg-slate-50/70 p-3 space-y-3">
                 <div className="flex items-center justify-between gap-3">
                   <div><h4 className="text-sm font-bold text-slate-900">{t.saleItems}</h4><p className="text-[10px] text-slate-500">{t.saleItemsHelp}</p></div>
                   <button type="button" onClick={addSaleItem} className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-amber-100 px-2.5 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-200"><Plus className="h-3.5 w-3.5"/>{t.addAnotherItem}</button>
@@ -408,7 +413,8 @@ export const SalesPage = () => {
                 })}
               </section>
 
-              <div className="p-4 bg-amber-50/70 rounded-xl border-2 border-amber-300 space-y-2 text-xs">
+              <FormSection title={t.totalInvoiceAmount} tone="teal">
+              <div className="sale-total-summary p-4 bg-amber-50/70 rounded-xl border-2 border-amber-300 space-y-2 text-xs">
                 <div className="flex justify-between">
                   <span className="text-slate-600">{t.totalSaleWeight}</span>
                   <strong className="font-mono text-slate-900">{totalQuantityKg.toLocaleString()} {t.kilo}</strong>
@@ -431,6 +437,7 @@ export const SalesPage = () => {
               </div>
 
               <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t.invoiceNotesPlaceholder} className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-amber-600"/>
+              </FormSection>
 
               <div className="pt-4 border-t border-slate-100 flex flex-col items-end gap-2">
                 <div className="flex items-center justify-end gap-3">
@@ -570,7 +577,7 @@ export const SalesPage = () => {
               </div>
 
               <div className="mt-2 text-center text-[10px] font-mono text-slate-400 print:text-black">
-                Developed by: rayan-tech-solutions.tech
+                Developed by: rayan-tech-solution.tech
               </div>
             </div>
           </div>

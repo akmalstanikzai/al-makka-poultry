@@ -1,0 +1,222 @@
+/* Shared screen design. Business logic and printed statements keep their own rules. */
+@media screen {
+  .app-shell { --page-accent: #245981; --page-soft: #edf5fb; --page-border: #bdd5e8; background: #eef3f8; color: #172637; }
+  .app-shell[data-page='dashboard'], .app-shell[data-page='customers'], .app-shell[data-page='sales'] { --page-accent: #245981; --page-soft: #edf5fb; --page-border: #bdd5e8; }
+  .app-shell[data-page='inventory'] { --page-accent: #804b19; --page-soft: #fff3df; --page-border: #e7cda7; }
+  .app-shell[data-page='stock-overview'] { --page-accent: #1a6453; --page-soft: #eaf6f0; --page-border: #b7d8c9; }
+  .app-shell[data-page='suppliers'] { --page-accent: #1a6453; --page-soft: #eaf6f0; --page-border: #b7d8c9; }
+  .app-shell[data-page='expenses'] { --page-accent: #624387; --page-soft: #f5effc; --page-border: #d6c7ea; }
+  .app-shell[data-page='reports'] { --page-accent: #0b3154; --page-soft: #edf5fb; --page-border: #bdd5e8; }
+  .app-shell .app-main { padding-top: 12px; }
+  .app-shell .sidebar-link.is-active { background: #1a6453; }
+  .workspace-redesign { gap: 14px; --section-accent: var(--page-accent); --section-soft: var(--page-soft); --section-border: var(--page-border); }
+  .workspace-redesign .font-mono { font-family: inherit; font-variant-numeric: tabular-nums; }
+  .workspace-redesign .currency-code { opacity: 1; color: #52697b; }
+  .workspace-redesign :is(.text-slate-400, .text-slate-500) { color: #52697b; }
+  .workspace-redesign :is(.text-emerald-600, .text-emerald-700) { color: #1a6453; }
+  .workspace-redesign :is(.text-amber-600, .text-amber-700, .text-amber-800) { color: #804b19; }
+  .workspace-redesign :is(.text-blue-600, .text-blue-700) { color: #245981; }
+  .workspace-redesign :is(.text-violet-600, .text-violet-700, .text-indigo-700) { color: #624387; }
+  .workspace-redesign :is(.text-rose-600, .text-rose-700) { color: #86394c; }
+  .workspace-redesign :is(h3, h4) { line-height: 1.6; overflow-wrap: anywhere; }
+  .workspace-redesign .page-toolbar { padding: 10px; border: 1px solid #d5e0eb; border-radius: 12px; background: white; justify-content: space-between; gap: 8px; }
+  .workspace-redesign .page-toolbar:empty { display: none; }
+  .workspace-redesign .page-toolbar > .relative { width: min(100%, 30rem); }
+  .app-shell .workspace-redesign :is(input:not([type='checkbox']):not([type='radio']):not([type='file']), select, textarea) { min-width: 0; border-color: #bdcedc; border-radius: 8px; background: white; color: #172637; box-shadow: none; }
+  .workspace-redesign input::placeholder, .workspace-redesign textarea::placeholder { color: #617487; opacity: 1; }
+  .app-shell .workspace-redesign :is(input, select, textarea):focus { border-color: var(--page-accent); background: white; box-shadow: 0 0 0 3px color-mix(in srgb, var(--page-accent) 12%, transparent); }
+  .workspace-redesign select option { color: #172637; background: white; }
+  .workspace-redesign button { transition: background-color 140ms, border-color 140ms, box-shadow 140ms; }
+  .workspace-redesign :is(button.bg-amber-600, button.bg-blue-600) { background: var(--page-accent); box-shadow: 0 2px 5px rgb(20 47 70 / 10%); }
+  .workspace-redesign button.bg-emerald-600 { background: #1a6453; }
+  .workspace-redesign button.bg-violet-600 { background: #624387; }
+  .workspace-redesign button.bg-rose-600 { background: #86394c; }
+  .workspace-redesign .stats-grid { gap: 10px; align-items: start; }
+  .workspace-redesign .stats-grid > div { --stat-accent: #245981; --stat-soft: #edf5fb; padding: 12px; border-color: #d5e0eb; border-top: 3px solid var(--stat-accent); border-radius: 11px; background: var(--stat-soft); box-shadow: 0 2px 5px rgb(20 47 70 / 3%); }
+  .workspace-redesign .stats-grid > div:nth-child(4n + 2) { --stat-accent: #1a6453; --stat-soft: #eaf6f0; }
+  .workspace-redesign .stats-grid > div:nth-child(4n + 3) { --stat-accent: #804b19; --stat-soft: #fff3df; }
+  .workspace-redesign .stats-grid > div:nth-child(4n + 4) { --stat-accent: #624387; --stat-soft: #f5effc; }
+  .workspace-redesign .stats-grid > div > div:first-child > span:first-child { color: var(--stat-accent); font-size: 11px; font-weight: 750; }
+  .workspace-redesign .stats-grid > div > :last-child:has(> svg) { color: var(--stat-accent); background: white; border: 1px solid color-mix(in srgb, var(--stat-accent) 20%, white); border-radius: 9px; }
+  .workspace-redesign .content-panel { border: 1px solid var(--section-border); border-radius: 12px; background: white; box-shadow: 0 2px 7px rgb(20 47 70 / 3%); }
+  .workspace-redesign .panel-heading { display: flex; padding: 11px 13px; border-bottom: 1px solid var(--section-border); background: var(--section-accent); color: white; }
+  .workspace-redesign .content-panel > .panel-heading { background: var(--section-accent); border-bottom-color: var(--section-border); }
+  .workspace-redesign .panel-heading h3 { margin: 0; font-size: 13px; font-weight: 750; color: white; }
+  .workspace-redesign .panel-heading > div:first-child > :is(svg, span), .workspace-redesign .panel-heading > h3 svg { color: white; }
+  .workspace-redesign .panel-heading > span { color: #edf3f8; font-size: 10px; }
+  .workspace-redesign .panel-heading > div:last-child:has(button[aria-pressed]) { gap: 3px; padding: 3px; border-radius: 8px; border-color: #ffffff66; }
+  .workspace-redesign .panel-heading button[aria-pressed] { min-height: 32px; border-radius: 5px; font-size: 10px; padding: 6px 8px; }
+  .workspace-redesign .panel-heading .section-count { color: var(--section-accent); background: white; border-color: #ffffff88; }
+  .workspace-redesign .ui-data-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12px; }
+  .workspace-redesign .ui-data-table thead { background: var(--section-soft); color: var(--section-accent); }
+  .workspace-redesign .ui-data-table th { font-size: 10px; font-weight: 750; text-transform: none; letter-spacing: 0; }
+  .workspace-redesign .ui-data-table :is(th, td) { padding: 10px 12px; line-height: 1.6; }
+  .workspace-redesign .ui-data-table:not(.account-table) > tbody > tr:nth-child(even) { background: #f7fafc; }
+  .workspace-redesign .ui-data-table:not(.account-table) > tbody > tr:hover { background: #edf5fb; }
+  .workspace-redesign .ui-data-table td[colspan] { padding: 22px 12px; }
+  .workspace-redesign [data-record-tone] { --record-accent: #245981; --record-soft: #edf5fb; }
+  .workspace-redesign [data-record-tone='1'] { --record-accent: #1a6453; --record-soft: #eaf6f0; }
+  .workspace-redesign [data-record-tone='2'] { --record-accent: #804b19; --record-soft: #fff3df; }
+  .workspace-redesign [data-record-tone='3'] { --record-accent: #624387; --record-soft: #f5effc; }
+  .workspace-redesign [data-record-tone='4'] { --record-accent: #86394c; --record-soft: #fbedef; }
+  .workspace-redesign .account-records { gap: 9px; padding: 12px; background: #f4f7fa; }
+  .workspace-redesign .account-record { border: 1px solid color-mix(in srgb, var(--record-accent) 30%, white); border-top: 3px solid var(--record-accent); border-inline-start-width: 1px; border-radius: 11px; box-shadow: 0 2px 4px rgb(20 47 70 / 3%); }
+  .workspace-redesign .account-record > td { padding: 10px 12px; }
+  .workspace-redesign .account-record > td:first-child { background: var(--record-soft); }
+  .workspace-redesign .account-name { color: var(--record-accent); font-size: 14px; }
+  .workspace-redesign .account-record > td:nth-child(5) { border-inline-start: 1px solid #e5ebf1; background: #fff8ec; }
+  .workspace-redesign .account-record > td:nth-child(7) { background: #f8fafc; }
+  .workspace-redesign .account-record td > span:first-child { color: #52697b; font-size: 10px; font-weight: 600; }
+  .workspace-redesign .account-divider hr { border-color: #c8d5e2; }
+  .workspace-redesign .account-history-row { border: 1px solid #d4dfec; border-radius: 10px; background: white; }
+  .workspace-redesign .record-avatar { width: 35px; height: 35px; border-radius: 9px; background: white; color: var(--record-accent); border-color: color-mix(in srgb, var(--record-accent) 25%, white); }
+  .workspace-redesign .stock-list-head { background: #804b19; color: white; border-color: #e7cda7; }
+  .workspace-redesign .stock-record { padding-block: 11px; }
+  .workspace-redesign .stock-identity h3 { white-space: normal; overflow-wrap: anywhere; font-size: 13px; }
+  .workspace-redesign .inventory-section { --section-accent: #804b19; --section-soft: #fff3df; --section-border: #e7cda7; padding: 0; border-color: var(--section-border); border-radius: 12px; overflow: hidden; }
+  .workspace-redesign .inventory-section[data-stock-section='emerald'] { --section-accent: #1a6453; --section-soft: #eaf6f0; --section-border: #b7d8c9; }
+  .workspace-redesign .inventory-section > .panel-heading { padding: 11px 13px; align-items: center; }
+  .workspace-redesign .inventory-section[data-stock-section] > .panel-heading h3, .workspace-redesign .inventory-section[data-stock-section] > .panel-heading h3 svg { color: white; }
+  .workspace-redesign .inventory-section > .content-panel { border: 0; border-radius: 0; margin-top: 0; box-shadow: none; }
+  .workspace-redesign .inventory-record { padding: 11px 13px; gap: 10px; }
+  .workspace-redesign .inventory-name { padding: 7px; border-radius: 8px; }
+  .workspace-redesign .inventory-metric > span { color: #52697b; font-size: 10px; }
+  .workspace-redesign .inventory-metric strong { color: #172637; }
+  .workspace-redesign .expense-summary-strip { border-color: #d6c7ea; border-inline-start: 4px solid #624387; background: #f5effc; gap: 10px 20px; }
+  .workspace-redesign .expense-summary-label { color: #523775; font-weight: 750; }
+  .workspace-redesign .expense-summary-strip strong { margin-inline-start: auto; font-size: 21px; color: #523775; }
+  .workspace-redesign .expense-record-count { margin-inline-start: 0; color: #523775; border: 1px solid #d6c7ea; background: white; }
+
+  /* Color groups make long forms easier to scan without changing their controls. */
+  .workspace-redesign .ui-overlay > div:has(form) { padding: 18px; border-radius: 14px; border-color: #c6d6e5; background: #f2f6fa; box-shadow: 0 20px 60px rgb(11 49 84 / 20%); scroll-padding-top: 16px; }
+  .workspace-redesign .ui-overlay > div:has(form) > div:first-child:has(h3) { padding: 11px 13px; margin: -18px -18px 14px; border: 0; background: var(--page-accent); color: white; }
+  .workspace-redesign .ui-overlay > div:has(form) > div:first-child :is(h3, p),
+  .workspace-redesign .ui-overlay > div:has(form) > div:first-child > button { color: white; }
+  .workspace-redesign .ui-overlay > div:has(form) > div:first-child > div > div:first-child:has(svg) { padding: 7px; background: #ffffff20; color: white; }
+  .workspace-redesign .ui-overlay > div:has(form) > div:first-child svg { color: inherit; }
+  .workspace-redesign .ui-overlay form { margin-top: 0; }
+  .workspace-redesign .ui-overlay form:has(> .workspace-form-section) { display: grid; gap: 12px; }
+  .workspace-redesign .ui-overlay form:has(> .workspace-form-section) > * { min-width: 0; margin-block: 0; }
+  .workspace-redesign .ui-overlay form > div:last-of-type:has(> button[type='submit']),
+  .workspace-redesign .ui-overlay form > div:has(> div > button[type='submit']) { padding-top: 12px; border-top-color: #c6d6e5; }
+  .workspace-redesign .ui-overlay form label { color: #344f67; font-size: 11px; line-height: 1.6; }
+  .workspace-redesign .ui-overlay form > .grid { padding: 11px; border: 1px solid #d0dfeb; border-radius: 9px; background: #edf5fb; }
+  .workspace-redesign .ui-overlay button[type='submit'] { min-height: 42px; border-radius: 8px; }
+  .workspace-form-section { --form-accent: #245981; --form-soft: #edf5fb; --form-line: #bdd5e8; display: block; min-width: 0; padding: 0; margin: 0; border: 1px solid var(--form-line); border-radius: 10px; background: var(--form-soft); }
+  .workspace-form-section[data-tone='teal'] { --form-accent: #1a6453; --form-soft: #eaf6f0; --form-line: #b7d8c9; }
+  .workspace-form-section[data-tone='amber'] { --form-accent: #804b19; --form-soft: #fff3df; --form-line: #e7cda7; }
+  .workspace-form-section[data-tone='purple'] { --form-accent: #624387; --form-soft: #f5effc; --form-line: #d6c7ea; }
+  .workspace-form-section > legend { float: inline-start; width: 100%; padding: 8px 11px; border-radius: 9px 9px 0 0; background: var(--form-accent); color: white; font-size: 12px; font-weight: 750; line-height: 1.6; }
+  .workspace-form-section-body { clear: both; display: grid; gap: 12px; padding: 11px; min-width: 0; }
+  .workspace-redesign .workspace-form-section label { color: var(--form-accent); }
+  .workspace-redesign .workspace-form-section :is(input, select, textarea) { border-color: var(--form-line); }
+  .workspace-redesign .sale-items-section { --form-accent: #804b19; padding: 11px; border-color: #e7cda7; background: #fff3df; }
+  .workspace-redesign .sale-items-section > div:first-child { margin: -11px -11px 0; padding: 9px 11px; border-radius: 14px 14px 0 0; background: #804b19; color: white; }
+  .workspace-redesign .sale-items-section > div:first-child :is(h4, p) { color: white; }
+  .workspace-redesign .sale-items-section > div:first-child button { background: white; color: #674019; }
+  .workspace-redesign .sale-total-summary { padding: 10px; border: 1px solid #b7d8c9; background: white; }
+
+  /* The Dashboard uses the same colored headings as operational sections. */
+  .workspace-redesign .dashboard-metrics { gap: 11px; align-items: start; }
+  .workspace-redesign .dashboard-metric { --metric-accent: #804b19; --metric-soft: #fff3df; display: block; padding: 0; overflow: hidden; border: 1px solid color-mix(in srgb, var(--metric-accent) 30%, white); border-radius: 11px; background: white; box-shadow: 0 2px 6px rgb(11 49 84 / 4%); transform: none; }
+  .workspace-redesign .dashboard-metric[data-metric='processed-stock'], .workspace-redesign .dashboard-metric[data-metric='money-in-hand'] { --metric-accent: #1a6453; --metric-soft: #eaf6f0; }
+  .workspace-redesign .dashboard-metric[data-metric='owe-suppliers'] { --metric-accent: #86394c; --metric-soft: #fbedef; }
+  .workspace-redesign .dashboard-metric[data-metric='payable-customers'] { --metric-accent: #245981; --metric-soft: #edf5fb; }
+  .workspace-redesign .dashboard-metric[data-metric='total-processed-sold'] { --metric-accent: #236d78; --metric-soft: #edf7f8; }
+  .workspace-redesign .dashboard-metric[data-metric='total-expenses'], .workspace-redesign .dashboard-metric[data-metric='daily-processed'] { --metric-accent: #624387; --metric-soft: #f5effc; }
+  .workspace-redesign .dashboard-metric > .dashboard-metric-heading { display: flex; align-items: center; gap: 7px; min-height: 48px; padding: 9px 11px; margin: 0; background: var(--metric-accent); color: white; }
+  .workspace-redesign .dashboard-metric-heading > svg { width: 18px; height: 18px; flex-shrink: 0; }
+  .workspace-redesign .dashboard-metric-heading > span { padding: 0; font-size: 11px; font-weight: 750; line-height: 1.5; }
+  .workspace-redesign .dashboard-metric > .dashboard-metric-body { display: grid; gap: 7px; padding: 12px; }
+  .workspace-redesign .dashboard-metric-body > div:has(.dashboard-currency) { padding-top: 7px; border-color: #e2e9ef; }
+  .workspace-redesign .dashboard-currency-row strong { font-size: 20px; letter-spacing: -.025em; }
+  .workspace-redesign .dashboard-currency.is-compact strong { font-size: 12px; }
+  .workspace-redesign .dashboard-metric .metric-footnote { padding-top: 7px; color: #52697b; font-size: 10px; }
+  .workspace-redesign .dashboard-metric .metric-badge { justify-self: start; padding: 3px 6px; border: 1px solid color-mix(in srgb, var(--metric-accent) 22%, white); border-radius: 5px; background: var(--metric-soft); color: var(--metric-accent); font-size: 9px; font-weight: 650; }
+  .workspace-redesign .dashboard-charts > div { padding: 0; border: 1px solid #bdd5e8; border-radius: 12px; overflow: hidden; }
+  .workspace-redesign .dashboard-chart-heading { padding: 12px; margin: 0 0 10px; background: #245981; }
+  .workspace-redesign .dashboard-chart-heading h3, .workspace-redesign .dashboard-chart-heading p { color: white; }
+  .workspace-redesign .dashboard-charts > div:nth-child(2) .dashboard-chart-heading { background: #1a6453; }
+  .workspace-redesign .dashboard-chart-heading > button { padding: 6px 8px; border-radius: 6px; color: #1a6453; background: white; }
+  .workspace-redesign .dashboard-charts .recharts-responsive-container { padding-inline: 8px; }
+  .workspace-redesign .dashboard-charts > div > div:last-child:has(> span) { margin: 10px; }
+
+  /* Screen report layout; A4 print rules remain in index.css. */
+  .workspace-redesign .report-period-switch { gap: 3px; border-color: #bdd5e8; border-radius: 8px; background: #edf5fb; }
+  .workspace-redesign .report-period-switch button { min-height: 36px; border-radius: 6px; }
+  .workspace-redesign .report-date-controls { padding: 12px; border-color: #bdd5e8; border-inline-start: 4px solid #245981; border-radius: 10px; background: #edf5fb; }
+  .workspace-redesign .report-date-controls > div { gap: 10px 16px; }
+  .workspace-redesign .report-date-controls label { color: #244a66; }
+  .workspace-redesign .report-document { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; gap: 14px; width: 100%; max-width: none; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  .workspace-redesign .report-heading { grid-column: 1 / -1; padding: 13px 16px; border: 1px solid #bdd5e8; border-inline-start: 4px solid #0b3154; border-radius: 11px; background: white; }
+  .workspace-redesign .report-heading h1 { color: #0b3154; font-size: 16px; }
+  .workspace-redesign .report-cash-summary { grid-column: 1 / -1; width: 100%; gap: 10px; margin: 0; }
+  .workspace-redesign .report-cash-total { --cash-accent: #1a6453; --cash-soft: #eaf6f0; padding: 0 12px 10px; border-color: #d3dfe9; border-radius: 10px; background: var(--cash-soft); color: #172637; overflow: hidden; }
+  .workspace-redesign .report-cash-total:nth-child(2) { --cash-accent: #804b19; --cash-soft: #fff3df; }
+  .workspace-redesign .report-cash-total:nth-child(3) { --cash-accent: #245981; --cash-soft: #edf5fb; }
+  .workspace-redesign .report-cash-total h2 { padding: 8px 12px; margin: 0 -12px 9px; color: white; background: var(--cash-accent); font-size: 12px; }
+  .workspace-redesign .report-cash-total span { color: #52697b; }
+  .workspace-redesign .report-section { min-width: 0; margin: 0; padding: 0 12px 12px; border: 1px solid #d5e0eb; border-radius: 11px; background: white; overflow: hidden; }
+  .workspace-redesign .report-section > h2 { margin: 0 -12px 12px; padding: 10px 12px; color: white; background: #624387; font-size: 13px; }
+  .workspace-redesign .report-stock-section > h2 { background: #1a6453; }
+  .workspace-redesign .report-stock-activity { margin-top: 9px; }
+  .workspace-redesign .report-stock-activity[data-kind='production'] { --stock-accent: #1a6453; --stock-tint: #eaf6f0; }
+  .workspace-redesign .report-stock-activity[data-kind='purchase'] { --stock-accent: #804b19; --stock-tint: #fff3df; }
+  .workspace-redesign .report-stock-activity[data-kind='sale'] { --stock-accent: #245981; --stock-tint: #edf5fb; }
+  .workspace-redesign .report-stock-activity[data-kind='raw-sale'] { --stock-accent: #624387; --stock-tint: #f5effc; }
+  .workspace-redesign .report-stock-heading h3 { color: var(--stock-accent); }
+  .workspace-redesign .report-stock-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .workspace-redesign .report-stock-value { grid-column: 1 / -1; padding-top: 6px; border-top: 1px solid #e5ebf1; }
+  .workspace-redesign .report-stock-value .currency-amounts { max-width: 210px; }
+  .workspace-redesign .report-summary-table { font-size: 12px; }
+  .workspace-redesign .report-summary-table :is(th, td) { padding: 11px 8px; }
+  .workspace-redesign .report-summary-table thead { background: #f5effc; color: #523775; }
+  .workspace-redesign .report-summary-table .report-total-row { background: #eaf6f0; color: #245346; }
+  .workspace-redesign .report-note { grid-column: 1 / -1; margin: 0; color: #52697b; }
+  .workspace-redesign .workspace-backup { padding: 12px; border-radius: 10px; border-color: #d6c7ea; }
+  .workspace-redesign .workspace-backup summary { color: #523775; }
+
+  @media (min-width: 1100px) {
+    .workspace-redesign .account-record > td:nth-child(2) { background: var(--record-soft); }
+  }
+  @media (max-width: 1279px) {
+    .workspace-redesign .stock-record, .workspace-redesign .inventory-record { margin: 10px; border-color: #d6e1eb; border-top: 3px solid var(--record-accent); border-inline-start-width: 1px; border-radius: 10px; }
+  }
+  @media (max-width: 900px) {
+    .workspace-redesign .report-document { grid-template-columns: minmax(0, 1fr); }
+    .workspace-redesign .report-stock-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.6fr); }
+    .workspace-redesign .report-stock-value { grid-column: auto; padding-top: 0; border-top: 0; }
+  }
+  @media (max-width: 767px) {
+    .workspace-redesign { gap: 11px; }
+    .workspace-redesign .page-toolbar { padding: 9px; }
+    .workspace-redesign .page-toolbar > .relative { width: 100%; }
+    .workspace-redesign .panel-heading { padding: 10px; align-items: start; }
+    .workspace-redesign .panel-heading > div:last-child:has(button[aria-pressed]) { width: 100%; }
+    .workspace-redesign .panel-heading button[aria-pressed] { min-height: 38px; }
+    .workspace-redesign .account-records { padding: 8px; }
+    .workspace-redesign .account-record > td { padding: 9px; }
+    .workspace-redesign .account-record > td:nth-child(5) { border-inline-start: 0; }
+    .workspace-redesign .stats-grid > div { padding: 10px; }
+    .workspace-redesign .expense-summary-strip strong { font-size: 17px; }
+    .workspace-redesign .ui-overlay > div:has(form) { padding: 14px 12px max(16px, env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; }
+    .workspace-redesign .ui-overlay > div:has(form) > div:first-child:has(h3) { margin: -14px -12px 12px; }
+    .workspace-redesign .ui-overlay form label { font-size: 12px; }
+    .workspace-redesign .dashboard-metric > .dashboard-metric-heading { min-height: 53px; padding: 8px; gap: 5px; }
+    .workspace-redesign .dashboard-metric-heading > span { font-size: 10px; }
+    .workspace-redesign .dashboard-metric-heading > svg { width: 15px; height: 15px; }
+    .workspace-redesign .dashboard-metric > .dashboard-metric-body { padding: 10px; }
+    .workspace-redesign .dashboard-currency-row strong { font-size: 18px; }
+    .workspace-redesign .dashboard-currency.is-compact strong { font-size: 12px; }
+    .workspace-redesign .dashboard-chart-heading { padding: 10px; }
+    .workspace-redesign .report-date-controls label, .workspace-redesign .report-date-controls input { width: 100%; }
+    .workspace-redesign .report-date-controls label { flex: 1 1 125px; }
+    .workspace-redesign .report-cash-summary { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .workspace-redesign .report-cash-total { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .workspace-redesign .report-cash-total h2 { grid-column: 1 / -1; font-size: 12px; }
+    .workspace-redesign .report-cash-total > div + div bdi { font-size: 16px; font-weight: 750; }
+    .workspace-redesign .report-stock-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .workspace-redesign .report-stock-value { grid-column: 1 / -1; padding-top: 6px; border-top: 1px solid #e5ebf1; }
+    .workspace-redesign .report-heading { padding: 12px; }
+  }
+}

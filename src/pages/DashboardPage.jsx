@@ -1,3 +1,4 @@
+import { StockAlertList } from '../components/StockAlertList';
 import React from 'react';
 import { useDatabase } from '../context/DatabaseContext';
 import { Wheat, PackageCheck, Truck, Users, TrendingUp, Wallet, Receipt, CalendarClock, AlertTriangle, CheckCircle2, ArrowRight, ArrowLeft } from 'lucide-react';
@@ -76,7 +77,7 @@ export const DashboardPage = ({ setActiveTab }) => {
         };
     });
     // Inventory breakdown for pie chart
-    const COLORS = ['#d97706', '#059669', '#2563eb', '#dc2626', '#7c3aed', '#0891b2', '#db2777'];
+    const COLORS = ['#804b19', '#1a6453', '#245981', '#86394c', '#624387', '#236d78', '#704d69'];
     const inventoryPieData = db.rawMaterials.map(rm => ({
         id: rm.id,
         name: getLocalizedName(rm.name).split('(')[0].trim(),
@@ -95,7 +96,6 @@ export const DashboardPage = ({ setActiveTab }) => {
             bg: 'bg-white hover:bg-amber-50/40',
             border: 'border-slate-200 hover:border-amber-400',
             textColor: 'text-amber-700',
-            iconBg: 'bg-amber-100 text-amber-700',
             tab: 'inventory',
             badge: `${db.rawMaterials.length} ${t.itemsCount}`,
             hasAlert: lowStockMaterials.length > 0,
@@ -109,7 +109,6 @@ export const DashboardPage = ({ setActiveTab }) => {
             bg: 'bg-white hover:bg-emerald-50/40',
             border: 'border-slate-200 hover:border-emerald-400',
             textColor: 'text-emerald-700',
-            iconBg: 'bg-emerald-100 text-emerald-700',
             tab: 'formula',
             badge: `${db.processedStock.length} ${t.records}`,
         },
@@ -122,7 +121,6 @@ export const DashboardPage = ({ setActiveTab }) => {
             bg: 'bg-white hover:bg-rose-50/40',
             border: 'border-slate-200 hover:border-rose-400',
             textColor: 'text-rose-700',
-            iconBg: 'bg-rose-100 text-rose-700',
             tab: 'suppliers',
             badge: totalOwedToSuppliers.AFN > 0 || totalOwedToSuppliers.USD > 0 ? t.statusUnpaid : t.statusPaid,
         },
@@ -135,7 +133,6 @@ export const DashboardPage = ({ setActiveTab }) => {
             bg: 'bg-white hover:bg-blue-50/40',
             border: 'border-slate-200 hover:border-blue-400',
             textColor: 'text-blue-700',
-            iconBg: 'bg-blue-100 text-blue-700',
             tab: 'customers',
             badge: totalReceivableFromCustomers.AFN > 0 || totalReceivableFromCustomers.USD > 0 ? t.statusUnpaid : t.statusPaid,
         },
@@ -150,7 +147,6 @@ export const DashboardPage = ({ setActiveTab }) => {
             bg: 'bg-white hover:bg-cyan-50/40',
             border: 'border-slate-200 hover:border-cyan-400',
             textColor: 'text-cyan-700',
-            iconBg: 'bg-cyan-100 text-cyan-700',
             tab: 'sales',
             badge: t.dashboardGrossProfit,
         },
@@ -163,7 +159,6 @@ export const DashboardPage = ({ setActiveTab }) => {
             bg: 'bg-white hover:bg-emerald-50/40',
             border: 'border-slate-200 hover:border-emerald-500',
             textColor: 'text-emerald-800',
-            iconBg: 'bg-emerald-100 text-emerald-800',
             tab: 'expenses',
             badge: t.dashboardDualCurrency,
         },
@@ -176,7 +171,6 @@ export const DashboardPage = ({ setActiveTab }) => {
             bg: 'bg-white hover:bg-amber-50/40',
             border: 'border-slate-200 hover:border-amber-500',
             textColor: 'text-amber-800',
-            iconBg: 'bg-amber-100 text-amber-800',
             tab: 'expenses',
             badge: `${db.expenses.length} ${t.records}`,
         },
@@ -189,31 +183,22 @@ export const DashboardPage = ({ setActiveTab }) => {
             bg: 'bg-white hover:bg-indigo-50/40',
             border: 'border-slate-200 hover:border-indigo-400',
             textColor: 'text-indigo-700',
-            iconBg: 'bg-indigo-100 text-indigo-700',
             tab: 'formula',
             badge: `${todayBatches.length} ${t.records}`,
         },
     ];
-    return (<div className="workspace-page dashboard-page space-y-6">
+    return (<div className="workspace-page workspace-redesign dashboard-page space-y-6">
       {/* 2. RECTANGULAR CLICKABLE METRIC TABLES / CARDS */}
       <div className="dashboard-overview">
         <div className="dashboard-metrics grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
           {rectangularCards.map((card) => {
             const Icon = card.icon;
             return (<button type="button" key={card.id} data-metric={card.id} onClick={() => setActiveTab(card.tab)} className={`dashboard-metric p-3 rounded-2xl border text-start transition-all duration-200 cursor-pointer group shadow-sm hover:shadow-md hover:-translate-y-0.5 ${card.bg} ${card.border}`}>
-                <div className="flex items-start justify-between gap-2 mb-3">
-                  <div className={`p-2.5 rounded-xl ${card.iconBg} transition-transform group-hover:scale-110 shadow-2xs`}>
-                    <Icon className="w-5 h-5"/>
-                  </div>
-                  <span className="metric-badge max-w-[65%] px-2.5 py-0.5 rounded-full text-[11px] text-center font-semibold bg-slate-100 border border-slate-200 text-slate-700">
-                    {card.badge}
-                  </span>
+                <div className="dashboard-metric-heading">
+                  <Icon aria-hidden="true"/>
+                  <span>{card.title}</span>
                 </div>
-
-                <div className="space-y-2">
-                  <span className="metric-title text-xs font-semibold text-slate-600 block">
-                    {card.title}
-                  </span>
+                <div className="dashboard-metric-body">
                   {card.moneyValue ? <CurrencyPair amounts={card.moneyValue} t={t} tone={card.textColor}/> : <div dir="ltr" className={`text-xl sm:text-2xl font-black tracking-tight font-mono text-end ${card.textColor}`}>
                     {card.value}
                   </div>}
@@ -224,6 +209,7 @@ export const DashboardPage = ({ setActiveTab }) => {
                   <p className="metric-footnote text-xs text-slate-500 pt-2 border-t border-slate-100">
                     {card.subvalue}
                   </p>
+                  <span className="metric-badge">{card.badge}</span>
                 </div>
               </button>);
         })}
@@ -231,7 +217,7 @@ export const DashboardPage = ({ setActiveTab }) => {
       </div>
 
       {/* 1. VISUAL NOTIFICATION SYSTEM BANNER (LOW STOCK HIGHLIGHT) */}
-      {lowStockMaterials.length > 0 ? (<div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-rose-50 via-amber-50/50 to-white border border-rose-200 shadow-sm relative overflow-hidden">
+      {lowStockMaterials.length > 0 ? (<div className="stock-alert-panel p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-rose-50 via-amber-50/50 to-white border border-rose-200 shadow-sm relative overflow-hidden">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="flex items-start sm:items-center gap-3.5">
               <div className="p-3 rounded-xl bg-rose-100 border border-rose-200 text-rose-600 shrink-0 animate-pulse">
@@ -261,20 +247,7 @@ export const DashboardPage = ({ setActiveTab }) => {
             </div>
           </div>
 
-          {/* Visual Chips of Highlighted Low Stock Materials */}
-          <div className="mt-4 pt-3 border-t border-rose-200/60 flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-slate-500">{t.itemsNeedRestock}:</span>
-            {lowStockMaterials.map(rm => {
-                const itemThreshold = rm.lowStockThreshold ?? lowStockThreshold;
-                return <button type="button" key={rm.id} onClick={() => setActiveTab('inventory')} className="inline-flex flex-col items-start gap-1 rounded-lg border border-rose-200 bg-white px-3 py-2 text-start text-xs font-semibold text-rose-700 shadow-2xs transition-colors hover:border-rose-400">
-                  <span>{getLocalizedName(rm.name)}</span>
-                  <span className="flex flex-wrap gap-x-3 gap-y-1 text-[10px] font-medium text-slate-600">
-                    <span>{t.currentStockLabel}: <strong dir="ltr" className="font-mono text-rose-700">{rm.stockKg.toLocaleString()} {t.kilo}</strong></span>
-                    <span>{t.thresholdLimitLabel}: <strong dir="ltr" className="font-mono text-slate-800">{itemThreshold.toLocaleString()} {t.kilo}</strong></span>
-                  </span>
-                </button>;
-            })}
-          </div>
+          <StockAlertList materials={lowStockMaterials} threshold={lowStockThreshold} t={t} getLocalizedName={getLocalizedName} onRestock={() => setActiveTab('inventory')}/>
         </div>) : (<div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-3 text-xs sm:text-sm text-emerald-800 shadow-xs">
           <div className="flex items-center gap-2.5">
             <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0"/>
@@ -286,7 +259,7 @@ export const DashboardPage = ({ setActiveTab }) => {
       <div className="dashboard-charts grid grid-cols-1 xl:grid-cols-3 gap-4">
         {/* Sales & Profit Trend (2 Columns) */}
         <div className="analytics-panel xl:col-span-2 p-5 rounded-2xl bg-white border border-slate-200 shadow-sm">
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4">
+          <div className="dashboard-chart-heading flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4">
             <div>
               <h3 className="font-bold text-sm text-slate-900">{t.salesSummary} & {t.reportsTitle}</h3>
               <p className="text-xs text-slate-500">{t.periodWeekly}</p>
@@ -302,32 +275,32 @@ export const DashboardPage = ({ setActiveTab }) => {
               <AreaChart data={trendData}>
                 <defs>
                   <linearGradient id="salesGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#d97706" stopOpacity={0.3}/>
-                    <stop offset="95%" stopColor="#d97706" stopOpacity={0}/>
+                    <stop offset="5%" stopColor="#804b19" stopOpacity={0.3}/>
+                    <stop offset="95%" stopColor="#804b19" stopOpacity={0}/>
                   </linearGradient>
                   <linearGradient id="profitGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#059669" stopOpacity={0.3}/>
-                    <stop offset="95%" stopColor="#059669" stopOpacity={0}/>
+                    <stop offset="5%" stopColor="#1a6453" stopOpacity={0.3}/>
+                    <stop offset="95%" stopColor="#1a6453" stopOpacity={0}/>
                   </linearGradient>
                   <linearGradient id="salesUsdGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#2563eb" stopOpacity={0.25}/>
-                    <stop offset="95%" stopColor="#2563eb" stopOpacity={0}/>
+                    <stop offset="5%" stopColor="#245981" stopOpacity={0.25}/>
+                    <stop offset="95%" stopColor="#245981" stopOpacity={0}/>
                   </linearGradient>
                   <linearGradient id="profitUsdGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#7c3aed" stopOpacity={0.25}/>
-                    <stop offset="95%" stopColor="#7c3aed" stopOpacity={0}/>
+                    <stop offset="5%" stopColor="#624387" stopOpacity={0.25}/>
+                    <stop offset="95%" stopColor="#624387" stopOpacity={0}/>
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0"/>
                 <XAxis dataKey="date" stroke="#64748b" fontSize={11}/>
-                <YAxis yAxisId="AFN" orientation={isRtl ? 'right' : 'left'} stroke="#d97706" fontSize={10}/>
-                <YAxis yAxisId="USD" orientation={isRtl ? 'left' : 'right'} stroke="#2563eb" fontSize={10}/>
+                <YAxis yAxisId="AFN" orientation={isRtl ? 'right' : 'left'} stroke="#804b19" fontSize={10}/>
+                <YAxis yAxisId="USD" orientation={isRtl ? 'left' : 'right'} stroke="#245981" fontSize={10}/>
                 <Tooltip formatter={(value, name) => [Number(value).toLocaleString(), name]} contentStyle={{ backgroundColor: '#ffffff', borderColor: '#cbd5e1', borderRadius: '12px', color: '#0f172a', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}/>
                 <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }}/>
-                <Area yAxisId="AFN" type="monotone" dataKey="salesAfn" name={`${t.totalSaleAmount} — AFN`} stroke="#d97706" strokeWidth={2} fillOpacity={1} fill="url(#salesGrad)"/>
-                <Area yAxisId="AFN" type="monotone" dataKey="profitAfn" name={`${t.dashboardGrossProfit} — AFN`} stroke="#059669" strokeWidth={2} fillOpacity={1} fill="url(#profitGrad)"/>
-                <Area yAxisId="USD" type="monotone" dataKey="salesUsd" name={`${t.totalSaleAmount} — USD`} stroke="#2563eb" strokeWidth={2} fillOpacity={1} fill="url(#salesUsdGrad)"/>
-                <Area yAxisId="USD" type="monotone" dataKey="profitUsd" name={`${t.dashboardGrossProfit} — USD`} stroke="#7c3aed" strokeWidth={2} fillOpacity={1} fill="url(#profitUsdGrad)"/>
+                <Area yAxisId="AFN" type="monotone" dataKey="salesAfn" name={`${t.totalSaleAmount} — AFN`} stroke="#804b19" strokeWidth={2} fillOpacity={1} fill="url(#salesGrad)"/>
+                <Area yAxisId="AFN" type="monotone" dataKey="profitAfn" name={`${t.dashboardGrossProfit} — AFN`} stroke="#1a6453" strokeWidth={2} fillOpacity={1} fill="url(#profitGrad)"/>
+                <Area yAxisId="USD" type="monotone" dataKey="salesUsd" name={`${t.totalSaleAmount} — USD`} stroke="#245981" strokeWidth={2} fillOpacity={1} fill="url(#salesUsdGrad)"/>
+                <Area yAxisId="USD" type="monotone" dataKey="profitUsd" name={`${t.dashboardGrossProfit} — USD`} stroke="#624387" strokeWidth={2} fillOpacity={1} fill="url(#profitUsdGrad)"/>
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -335,7 +308,7 @@ export const DashboardPage = ({ setActiveTab }) => {
 
         {/* Raw Material Inventory Distribution (1 Column) */}
         <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-2">
+          <div className="dashboard-chart-heading flex items-center justify-between mb-2">
             <div>
               <h3 className="font-bold text-sm text-slate-900">{t.inventoryTitle}</h3>
               <p className="text-xs text-slate-500">{t.totalFormulaWeight} (kg)</p>

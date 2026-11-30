@@ -1,3 +1,6 @@
+import { HistoryTypeBadge } from '../components/HistoryTypeBadge';
+import { experienceCopy } from '../lib/experienceCopy';
+import { FormSection } from '../components/FormSection';
 import { CurrencyAmounts } from '../components/CurrencyAmounts';
 import { RecordAvatar } from '../components/RecordAvatar';
 import { recordTone } from '../lib/recordAppearance';
@@ -13,10 +16,11 @@ import { getTransactionActivityTime, sortTransactionsNewestFirst } from '../lib/
 import { billNumberExists, cleanBillNumber } from '../lib/billNumber';
 import { getTransactionEntryDetails } from '../lib/transactionDetails';
 import { getSaleLineItems, saleUnitLabel } from '../lib/saleLineItems';
-import { Truck, Search, Phone, MapPin, Trash2, X, Printer, History, Wallet, CreditCard, Package, ArrowUpRight, ChevronDown, ChevronUp, CheckCircle, Pencil } from 'lucide-react';
+import { Truck, Search, Phone, MapPin, Trash2, X, Printer, History, Wallet, CreditCard, Package, ChevronDown, ChevronUp, CheckCircle, Pencil } from 'lucide-react';
 const latestRawPurchaseTime = supplier => (supplier.transactions || []).reduce((latest, transaction) => transaction.type === 'purchase' && (transaction.status || 'active') === 'active' ? Math.max(latest, getTransactionActivityTime(transaction)) : latest, 0);
 export const SuppliersPage = () => {
     const { db, t, lang, deleteSupplier, settleSupplierPayment, settleSupplierWithProcessedStock, updateSupplier, updateSupplierTransaction, voidSupplierTransaction, getLocalizedTxType, getLocalizedTxDesc } = useDatabase();
+    const copy = experienceCopy[lang] || experienceCopy.en;
     const [goodsDate, setGoodsDate] = useState(() => localDateValue());
     const [paymentDate, setPaymentDate] = useState(() => localDateValue());
     const [searchTerm, setSearchTerm] = useState('');
@@ -213,7 +217,7 @@ export const SuppliersPage = () => {
         }
         return true;
     }).sort((first, second) => latestRawPurchaseTime(second) - latestRawPurchaseTime(first));
-    return (<div className="workspace-page space-y-6">
+    return (<div className="workspace-page workspace-redesign suppliers-page space-y-6">
       {/* Header with Title and Search */}
       <div className="page-toolbar">
 
@@ -277,7 +281,7 @@ export const SuppliersPage = () => {
       {/* Comprehensive Row Layout / Line Structure Container */}
       <div className="content-panel bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         {/* Table Toolbar & Filters */}
-        <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
+        <div className="panel-heading p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
           <div className="flex items-center gap-2">
             <Truck className="w-4 h-4 text-amber-600"/>
             <h3 className="font-bold text-sm text-slate-900">
@@ -288,17 +292,17 @@ export const SuppliersPage = () => {
 
           {/* Quick Filter Buttons */}
           <div className="flex w-full flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 text-xs sm:w-auto">
-            <button type="button" onClick={() => setStatusFilter('all')} className={`px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer ${statusFilter === 'all'
+            <button type="button" aria-pressed={statusFilter === 'all'} onClick={() => setStatusFilter('all')} className={`px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer ${statusFilter === 'all'
             ? 'bg-amber-600 text-white shadow-xs'
             : 'text-slate-600 hover:text-slate-900'}`}>
               {t.allUnits} ({db.suppliers.length})
             </button>
-            <button type="button" onClick={() => setStatusFilter('creditors')} className={`px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer ${statusFilter === 'creditors'
+            <button type="button" aria-pressed={statusFilter === 'creditors'} onClick={() => setStatusFilter('creditors')} className={`px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer ${statusFilter === 'creditors'
             ? 'bg-rose-600 text-white shadow-xs'
             : 'text-slate-600 hover:text-slate-900'}`}>
               {t.creditors} ({creditorCount})
             </button>
-            <button type="button" onClick={() => setStatusFilter('settled')} className={`px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer ${statusFilter === 'settled'
+            <button type="button" aria-pressed={statusFilter === 'settled'} onClick={() => setStatusFilter('settled')} className={`px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer ${statusFilter === 'settled'
             ? 'bg-emerald-600 text-white shadow-xs'
             : 'text-slate-600 hover:text-slate-900'}`}>
               {t.settled} ({db.suppliers.length - creditorCount})
@@ -334,7 +338,7 @@ export const SuppliersPage = () => {
                         <span className="mb-1 block text-[10px] font-semibold text-slate-500 2xl:hidden">{t.supplierAndCompany}</span>
                         <div className="account-identity flex items-center gap-2">
                           <RecordAvatar id={sup.id} name={sup.name}/>
-                          <button type="button" onClick={() => toggleExpand(sup.id)} className="p-1 rounded-md text-slate-400 hover:text-amber-600 hover:bg-amber-50 transition-colors cursor-pointer" title={t.toggleHistoryTooltip}>
+                          <button type="button" aria-expanded={isExpanded} aria-controls={isExpanded ? `history-${sup.id}` : undefined} onClick={() => toggleExpand(sup.id)} className="p-1 rounded-md text-slate-400 hover:text-amber-600 hover:bg-amber-50 transition-colors cursor-pointer" title={t.toggleHistoryTooltip}>
                             {isExpanded ? <ChevronUp className="w-4 h-4 text-amber-600"/> : <ChevronDown className="w-4 h-4"/>}
                           </button>
                           <div>
@@ -405,7 +409,7 @@ export const SuppliersPage = () => {
                       <td className="min-w-0 px-3 py-3 2xl:px-4 2xl:py-3.5 2xl:text-center">
                         <span className="mb-1 block text-[10px] font-semibold text-slate-500 2xl:hidden">{t.transactionHistory}</span>
                         <div className="flex flex-wrap items-center gap-1.5 2xl:justify-center">
-                          <button type="button" onClick={() => toggleExpand(sup.id)} className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${isExpanded
+                          <button type="button" aria-expanded={isExpanded} aria-controls={isExpanded ? `history-${sup.id}` : undefined} onClick={() => toggleExpand(sup.id)} className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${isExpanded
                     ? 'bg-amber-600 text-white'
                     : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}`}>
                             <History className="w-3.5 h-3.5"/>
@@ -440,12 +444,12 @@ export const SuppliersPage = () => {
                     {/* Inline Expandable Transaction Histories Row */}
                     {isExpanded && (<tr className="account-history-row block min-w-0 rounded-xl border border-slate-200 bg-slate-50/90">
                         <td colSpan={7} className="block min-w-0 p-2 sm:p-4 2xl:table-cell">
-                          <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
-                            <div className="flex flex-col gap-2 border-b border-slate-200 bg-slate-100/70 p-3 sm:flex-row sm:items-center sm:justify-between">
+                          <div id={`history-${sup.id}`} className="account-history-panel min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
+                            <div className="account-history-heading flex flex-col gap-2 border-b border-slate-200 bg-slate-100/70 p-3 sm:flex-row sm:items-center sm:justify-between">
                               <div className="flex min-w-0 items-center gap-2">
                                 <History className="w-4 h-4 text-amber-600"/>
                                 <span className="min-w-0 break-words font-bold text-xs text-slate-800">
-                                  {t.detailedTransactionRecordFor} {sup.name}
+                                  {copy.historyTitle} · {sup.name}
                                 </span>
                               </div>
                               <button type="button" onClick={() => { setStatementMode('current'); setSelectedHistorySupplier(sup); }} className="text-xs font-semibold text-amber-600 hover:text-amber-800 flex items-center gap-1 cursor-pointer">
@@ -455,30 +459,30 @@ export const SuppliersPage = () => {
                             </div>
 
                             {sup.transactions && sup.transactions.length > 0 ? (<>
-                              <div className="grid gap-3 p-3 2xl:hidden">
-                                {sortTransactionsNewestFirst(sup.transactions).map((tr) => (<article key={tr.id} className={`min-w-0 rounded-xl border border-slate-200 p-3 ${(tr.status || 'active') !== 'active' ? 'bg-slate-50 opacity-70' : 'bg-white'}`}>
-                                  <div className="flex flex-wrap items-start justify-between gap-2">
+                              <div className="transaction-list grid gap-3 p-3 2xl:hidden">
+                                {sortTransactionsNewestFirst(sup.transactions).map((tr) => (<article key={tr.id} data-transaction-type={tr.type} className={`transaction-card min-w-0 rounded-xl border border-slate-200 p-3 ${(tr.status || 'active') !== 'active' ? 'bg-slate-50 opacity-70' : 'bg-white'}`}>
+                                  <div className="transaction-card-heading flex flex-wrap items-start justify-between gap-2">
                                     <div className="flex min-w-0 flex-wrap items-center gap-2">
-                                      <span className="font-mono text-xs text-slate-600">{tr.date}</span>
-                                      {tr.type === 'purchase' ? (<span className="inline-flex items-center gap-1 rounded bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700"><Package className="h-3 w-3"/>{getLocalizedTxType(tr.type)}</span>) : (<span className="inline-flex items-center gap-1 rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700"><ArrowUpRight className="h-3 w-3"/>{getLocalizedTxType(tr.type)}</span>)}
+                                      <time dateTime={tr.date} className="font-mono text-xs text-slate-600">{tr.date}</time>
+                                      <HistoryTypeBadge type={tr.type} label={getLocalizedTxType(tr.type)}/>
                                     </div>
                                     <div className="flex shrink-0 items-center gap-1 print:hidden">
                                       <button type="button" disabled={(tr.status || 'active') !== 'active'} onClick={() => setEditingHistoryEntry({ partyId: sup.id, partyName: sup.name, transaction: tr })} className="rounded-lg bg-amber-50 p-2 text-amber-700 hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-40" title={t.editHistoryEntry} aria-label={t.editHistoryEntry}><Pencil className="h-4 w-4"/></button>
                                       <button type="button" disabled={(tr.status || 'active') !== 'active'} onClick={() => setDeletingHistoryEntry({ partyId: sup.id, partyName: sup.name, transaction: tr })} className="rounded-lg bg-rose-50 p-2 text-rose-700 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-40" title={t.voidHistoryEntry} aria-label={t.voidHistoryEntry}><Trash2 className="h-4 w-4"/></button>
                                     </div>
                                   </div>
-                                  <div className="mt-3 min-w-0 break-words rounded-lg bg-slate-50 p-2 text-xs font-medium text-slate-700">
+                                  <div className="transaction-description mt-3 min-w-0 break-words rounded-lg bg-slate-50 p-2 text-xs font-medium text-slate-700">
                                     <span className="mb-1 block text-[10px] font-semibold text-slate-500">{t.descOrGoods}</span>
                                     {renderGoodsItems(tr)}
                                     {renderSupplierTransactionText(tr, sup)}
                                     {((tr.status || 'active') !== 'active' || tr.reversalOf) && <div className="mt-1"><span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-700">{tr.reversalOf ? t.replacementEntry : (tr.status === 'voided' ? t.voided : t.corrected)}</span>{tr.correctionReason && <span className="ms-2 text-[10px] text-slate-500">{tr.correctionReason}</span>}</div>}
                                   </div>
-                                  <dl className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3 lg:grid-cols-5">
-                                    <div className="min-w-0 rounded-lg border border-slate-100 p-2"><dt className="text-[10px] text-slate-500">{t.quantity}</dt><dd className="mt-1 break-words font-mono text-slate-700">{tr.quantityKg != null ? `${Number(tr.quantityKg).toLocaleString()} kg` : '-'}</dd></div>
-                                    <div className="min-w-0 rounded-lg border border-slate-100 p-2"><dt className="text-[10px] text-slate-500">{t.unitPriceKilo}</dt><dd className="mt-1 break-words font-mono text-slate-700">{tr.unitPrice != null ? `${Number(tr.unitPrice).toLocaleString()} ${tr.currency || 'AFN'}` : '-'}</dd></div>
-                                    <div className="min-w-0 rounded-lg border border-slate-100 p-2"><dt className="text-[10px] text-slate-500">{t.invoiceAmount}</dt><dd className="mt-1 break-words font-mono font-bold text-slate-900">{Number(tr.amount) ? `${Number(tr.amount).toLocaleString()} ${tr.currency || 'AFN'}` : '-'}</dd></div>
-                                    <div className="min-w-0 rounded-lg border border-slate-100 p-2"><dt className="text-[10px] text-slate-500">{t.paymentOrDebtReduction}</dt><dd className="mt-1 break-words font-mono font-bold text-emerald-700">{Number(tr.paidAmount || 0).toLocaleString()} {tr.currency || 'AFN'}</dd></div>
-                                    <div className="col-span-2 min-w-0 rounded-lg border border-slate-100 p-2 sm:col-span-1"><dt className="text-[10px] text-slate-500">{t.remainingDebtBalance}</dt><dd className="mt-1 break-words font-mono font-bold text-rose-700">{Number(tr.accountBalanceAfter ?? tr.remainingAmount ?? 0).toLocaleString()} {tr.currency || 'AFN'}</dd></div>
+                                  <dl className="transaction-metrics mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3 lg:grid-cols-5">
+                                    <div className="min-w-0 rounded-lg border border-slate-100 p-2"><dt className="text-[10px] text-slate-500">{copy.quantity}</dt><dd className="mt-1 break-words font-mono text-slate-700">{tr.quantityKg != null ? `${Number(tr.quantityKg).toLocaleString('en-US')} kg` : '-'}</dd></div>
+                                    <div className="min-w-0 rounded-lg border border-slate-100 p-2"><dt className="text-[10px] text-slate-500">{copy.priceKg}</dt><dd className="mt-1 break-words font-mono text-slate-700">{tr.unitPrice != null ? `${Number(tr.unitPrice).toLocaleString('en-US')} ${tr.currency || 'AFN'}` : '-'}</dd></div>
+                                    <div className="min-w-0 rounded-lg border border-slate-100 p-2"><dt className="text-[10px] text-slate-500">{copy.totalValue}</dt><dd className="mt-1 break-words font-mono font-bold text-slate-900">{Number(tr.amount) ? `${Number(tr.amount).toLocaleString('en-US')} ${tr.currency || 'AFN'}` : '-'}</dd></div>
+                                    <div className="min-w-0 rounded-lg border border-slate-100 p-2"><dt className="text-[10px] text-slate-500">{t.paymentOrDebtReduction}</dt><dd className="mt-1 break-words font-mono font-bold text-emerald-700">{Number(tr.paidAmount || 0).toLocaleString('en-US')} {tr.currency || 'AFN'}</dd></div>
+                                    <div className="col-span-2 min-w-0 rounded-lg border border-slate-100 p-2 sm:col-span-1"><dt className="text-[10px] text-slate-500">{copy.balanceAfter}</dt><dd className="mt-1 break-words font-mono font-bold text-rose-700">{Number(tr.accountBalanceAfter ?? tr.remainingAmount ?? 0).toLocaleString('en-US')} {tr.currency || 'AFN'}</dd></div>
                                   </dl>
                                 </article>))}
                               </div>
@@ -489,25 +493,19 @@ export const SuppliersPage = () => {
                                       <th className="py-2 px-3 text-start">{t.dateCol}</th>
                                       <th className="py-2 px-3 text-start">{t.transactionType}</th>
                                       <th className="py-2 px-3 text-start">{t.descOrGoods}</th>
-                                      <th className="py-2 px-3 text-start">{t.quantity}</th>
-                                      <th className="py-2 px-3 text-start">{t.unitPriceKilo}</th>
-                                      <th className="py-2 px-3 text-start">{t.invoiceAmount}</th>
+                                      <th className="py-2 px-3 text-start">{copy.quantity}</th>
+                                      <th className="py-2 px-3 text-start">{copy.priceKg}</th>
+                                      <th className="py-2 px-3 text-start">{copy.totalValue}</th>
                                       <th className="py-2 px-3 text-start">{t.paymentOrDebtReduction}</th>
-                                      <th className="py-2 px-3 text-start">{t.remainingDebtBalance}</th>
+                                      <th className="py-2 px-3 text-start">{copy.balanceAfter}</th>
                                       <th className="py-2 px-3 text-center print:hidden">{t.actions}</th>
                                     </tr>
                                   </thead>
                                   <tbody className="divide-y divide-slate-100">
-                                    {sortTransactionsNewestFirst(sup.transactions).map((tr) => (<tr key={tr.id} className={`hover:bg-slate-50/50 ${(tr.status || 'active') !== 'active' ? 'bg-slate-50 opacity-70' : ''}`}>
+                                    {sortTransactionsNewestFirst(sup.transactions).map((tr) => (<tr key={tr.id} data-transaction-type={tr.type} className={`transaction-table-row hover:bg-slate-50/50 ${(tr.status || 'active') !== 'active' ? 'bg-slate-50 opacity-70' : ''}`}>
                                         <td className="py-2.5 px-3 font-mono text-slate-600">{tr.date}</td>
                                         <td className="py-2.5 px-3">
-                                          {tr.type === 'purchase' ? (<span className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">
-                                              <Package className="w-3 h-3"/>
-                                              {getLocalizedTxType(tr.type)}
-                                            </span>) : (<span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
-                                              <ArrowUpRight className="w-3 h-3"/>
-                                              {getLocalizedTxType(tr.type)}
-                                            </span>)}
+                                          <HistoryTypeBadge type={tr.type} label={getLocalizedTxType(tr.type)}/>
                                         </td>
                                         <td className="min-w-[280px] max-w-[380px] whitespace-normal break-words py-2.5 px-3 text-slate-700 font-medium">
                                           {renderGoodsItems(tr)}
@@ -515,19 +513,19 @@ export const SuppliersPage = () => {
                                           {((tr.status || 'active') !== 'active' || tr.reversalOf) && <div className="mt-1"><span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-700">{tr.reversalOf ? t.replacementEntry : (tr.status === 'voided' ? t.voided : t.corrected)}</span>{tr.correctionReason && <span className="ms-2 text-[10px] text-slate-500">{tr.correctionReason}</span>}</div>}
                                         </td>
                                         <td className="py-2.5 px-3 font-mono text-slate-700">
-                                          {tr.quantityKg != null ? `${Number(tr.quantityKg).toLocaleString()} kg` : '-'}
+                                          {tr.quantityKg != null ? `${Number(tr.quantityKg).toLocaleString('en-US')} kg` : '-'}
                                         </td>
                                         <td className="py-2.5 px-3 font-mono text-slate-700">
-                                          {tr.unitPrice != null ? `${Number(tr.unitPrice).toLocaleString()} ${tr.currency || 'AFN'}` : '-'}
+                                          {tr.unitPrice != null ? `${Number(tr.unitPrice).toLocaleString('en-US')} ${tr.currency || 'AFN'}` : '-'}
                                         </td>
                                         <td className="py-2.5 px-3 font-mono font-bold text-slate-900">
-                                          {Number(tr.amount) ? `${Number(tr.amount).toLocaleString()} ${tr.currency || 'AFN'}` : '-'}
+                                          {Number(tr.amount) ? `${Number(tr.amount).toLocaleString('en-US')} ${tr.currency || 'AFN'}` : '-'}
                                         </td>
                                         <td className="py-2.5 px-3 font-mono font-bold text-emerald-700">
-                                          {Number(tr.paidAmount || 0).toLocaleString()} {tr.currency || 'AFN'}
+                                          {Number(tr.paidAmount || 0).toLocaleString('en-US')} {tr.currency || 'AFN'}
                                         </td>
                                         <td className="py-2.5 px-3 font-mono font-bold text-rose-700">
-                                          {Number(tr.accountBalanceAfter ?? tr.remainingAmount ?? 0).toLocaleString()} {tr.currency || 'AFN'}
+                                          {Number(tr.accountBalanceAfter ?? tr.remainingAmount ?? 0).toLocaleString('en-US')} {tr.currency || 'AFN'}
                                         </td>
                                         <td className="py-2.5 px-3 print:hidden">
                                           <div className="flex items-center justify-center gap-1">
@@ -584,15 +582,17 @@ export const SuppliersPage = () => {
         <div className="w-full max-w-2xl max-h-[92vh] overflow-y-auto bg-white rounded-2xl shadow-2xl border border-slate-200 p-6 text-slate-900">
           <div className="flex items-center justify-between mb-4"><div><h3 className="font-bold flex items-center gap-2"><Pencil className="w-5 h-5 text-amber-600"/>{t.editSupplier}</h3><p className="text-xs text-slate-500 mt-1">{t.supplierEditNotice}</p></div><button type="button" onClick={()=>setEditingSupplier(null)} aria-label={t.cancel} className="text-slate-400 hover:text-slate-700"><X className="w-5 h-5"/></button></div>
           <form onSubmit={handleSupplierEdit} className="space-y-5">
+            <FormSection title={t.contactAndAddress} tone="blue">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <EditField label={t.supplierName}><input required value={supplierEdit.name} onChange={e=>setSupplierEdit({...supplierEdit,name:e.target.value})} className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-600"/></EditField>
               <EditField label={t.phone}><input inputMode="numeric" value={supplierEdit.phone} onChange={e=>setSupplierEdit({...supplierEdit,phone:e.target.value.replace(/\D/g,'').slice(0,10)})} className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-600"/></EditField>
               <div className="sm:col-span-2"><EditField label={t.address}><textarea rows="2" value={supplierEdit.address} onChange={e=>setSupplierEdit({...supplierEdit,address:e.target.value})} className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-600 resize-none"/></EditField></div>
             </div>
-            <div className="border-t border-slate-200 pt-4"><h4 className="font-bold text-sm mb-3">{t.financialAmounts}</h4><div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            </FormSection>
+            <FormSection title={t.financialAmounts} tone="teal"><div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <CurrencySupplierEdit t={t} currency="AFN" total={supplierEdit.totalPurchasedAmount} paid={supplierEdit.totalPaid} settled={supplierEdit.goodsSettledAmount} onTotal={value=>setSupplierEdit({...supplierEdit,totalPurchasedAmount:value})} onPaid={value=>setSupplierEdit({...supplierEdit,totalPaid:value})}/>
               <CurrencySupplierEdit t={t} currency="USD" total={supplierEdit.totalPurchasedAmountUsd} paid={supplierEdit.totalPaidUsd} settled={supplierEdit.goodsSettledAmountUsd} onTotal={value=>setSupplierEdit({...supplierEdit,totalPurchasedAmountUsd:value})} onPaid={value=>setSupplierEdit({...supplierEdit,totalPaidUsd:value})}/>
-            </div></div>
+            </div></FormSection>
             {supplierEditError&&<p className="text-xs font-semibold text-rose-700">{supplierEditError}</p>}
             <div className="flex justify-end gap-3 border-t pt-4"><button type="button" onClick={()=>setEditingSupplier(null)} className="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold">{t.cancel}</button><button type="submit" className="px-5 py-2 rounded-xl bg-amber-600 text-white text-xs font-bold">{t.save}</button></div>
           </form>
@@ -616,7 +616,7 @@ export const SuppliersPage = () => {
               <EditField label={`${t.salePrice} — ${t[goodsUnit] || goodsUnit} (${goodsCurrency})`}><input required type="number" min="0.001" step="any" value={goodsPrice} onChange={event=>setGoodsPrice(event.target.value)} onWheel={event=>event.currentTarget.blur()} inputMode="decimal" className={controlClass}/></EditField>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <EditField label={t.currency}><select value={goodsCurrency} onChange={event=>setGoodsCurrency(event.target.value)} className={controlClass}><option value="AFN">AFN</option><option value="USD">USD</option></select></EditField>
+              <EditField label={t.currencyLabel}><select aria-label={t.currencyLabel} value={goodsCurrency} onChange={event=>setGoodsCurrency(event.target.value)} className={controlClass}><option value="AFN">AFN</option><option value="USD">USD</option></select></EditField>
               <EditField label={t.goodsNotes}><input value={goodsNotes} onChange={event=>setGoodsNotes(event.target.value)} className={controlClass}/></EditField>
             </div>
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 grid grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
@@ -659,7 +659,7 @@ export const SuppliersPage = () => {
                   {t.paidAmountLabel} ({paymentCurrency}) *
                 </label>
                 <div className="relative">
-                  <select value={paymentCurrency} onChange={(e) => { setPaymentCurrency(e.target.value); setPaymentAmount(''); setPaymentError(''); }} className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold mb-2"><option value="AFN">AFN</option><option value="USD">USD</option></select>
+                  <select aria-label={t.currencyLabel} value={paymentCurrency} onChange={(e) => { setPaymentCurrency(e.target.value); setPaymentAmount(''); setPaymentError(''); }} className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold mb-2"><option value="AFN">AFN</option><option value="USD">USD</option></select>
                   <input type="text" required inputMode="decimal" autoFocus value={paymentAmount} onChange={(e) => { setPaymentAmount(normalizeDecimalInput(e.target.value)); setPaymentError(''); }} className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono font-bold text-slate-900 focus:outline-none focus:border-amber-600 shadow-2xs"/>
                 </div>
                 {paymentError && <p className="text-xs font-semibold text-rose-700 mt-1" role="alert">{paymentError}</p>}

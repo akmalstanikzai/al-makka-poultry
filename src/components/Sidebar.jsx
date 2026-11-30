@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { AboutSupport } from './AboutSupport';
 import { useDatabase } from '../context/DatabaseContext';
 import { LayoutDashboard, Warehouse, Boxes, FlaskConical, ShoppingCart, ShoppingBasket, Truck, Users, Receipt, BarChart3, LogOut, Wheat, ChevronLeft, ChevronRight, ShieldCheck, X } from 'lucide-react';
 export const Sidebar = ({ activeTab, setActiveTab, isMobileOpen, setIsMobileOpen, isCollapsed, setIsCollapsed, }) => {
@@ -141,6 +142,7 @@ export const Sidebar = ({ activeTab, setActiveTab, isMobileOpen, setIsMobileOpen
 
       {/* Bottom Footer Section */}
       <div className="sidebar-footer p-3 space-y-3">
+        <AboutSupport compact={isCollapsed} className={`sidebar-support ${isCollapsed ? 'is-compact' : ''}`}/>
         {/* User Card */}
         {user && (<div className={`p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-3 ${isCollapsed ? 'justify-center' : 'justify-between'}`}>
             <div className="flex items-center gap-2.5 min-w-0">
