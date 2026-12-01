@@ -44,8 +44,12 @@ test('printed customer and supplier statements use the same dated ledger as scre
    const currentHtml=renderToStaticMarkup(React.createElement(AccountStatement,{party:creditParty,role,t:translations.en,lang:'en'}));
    assert.ok(!currentHtml.includes('2026-11-11'));
    const carryHtml=renderToStaticMarkup(React.createElement(AccountStatement,{party:{...party,balanceOwed:13000},role,t:translations.en,lang:'en'}));
-   assert.ok(carryHtml.includes('Unitemized carried balance'));
+   assert.ok(carryHtml.includes('Unexplained difference'));
    assert.ok(carryHtml.includes('Review required'));
+   const footer = carryHtml.split('statement-totals')[1];
+   assert.ok(footer.includes('12,000'));
+   assert.ok(!footer.includes('13,000'));
+   assert.ok(carryHtml.includes('1,000 AFN'));
   }
  } finally { await vite.close(); }
 });

@@ -47,7 +47,7 @@ export const buildAccountLedger = (party, role) => {
     const totals = { AFN: 0, USD: 0 };
     ascending.forEach(row => { totals[code(row)] += accountEntryEffectCents(row, role); });
     const closing = {};
-    const carried = {};
+    const difference = {};
     const summaryMismatch = {};
     for (const currency of ['AFN', 'USD']) {
         const suffix = currency === 'USD' ? 'Usd' : '';
@@ -61,11 +61,11 @@ export const buildAccountLedger = (party, role) => {
         // manually adjusted totals. An unexplained difference is surfaced, not
         // silently discarded or presented as a verified opening transaction.
         const saved = debt != null || credit != null ? cents(debt) - cents(credit) : summary;
-        closing[currency] = saved / 100;
-        carried[currency] = (saved - totals[currency]) / 100;
+        closing[currency] = totals[currency] / 100;
+        difference[currency] = (saved - totals[currency]) / 100;
         summaryMismatch[currency] = (saved - summary) / 100;
     }
-    const running = { AFN: cents(carried.AFN), USD: cents(carried.USD) };
+    const running = { AFN: 0, USD: 0 };
     const rows = ascending.map(transaction => {
         const currency = code(transaction);
         running[currency] += accountEntryEffectCents(transaction, role);
@@ -75,5 +75,5 @@ export const buildAccountLedger = (party, role) => {
             ledgerBalance: active(transaction) ? running[currency] / 100 : null,
         };
     }).reverse();
-    return { rows, carried, closing, summaryMismatch };
+    return { rows, difference, closing, summaryMismatch };
 };

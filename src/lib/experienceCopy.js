@@ -26,8 +26,8 @@ export const experienceCopy = {
         totalValue: 'Total value',
         balanceAfter: 'Balance after entry',
         ledgerDateNote: 'Balances follow the selected transaction dates; newest dates appear first. Corrected and voided originals do not affect the balance. Credits are labelled separately.',
-        ledgerCarry: 'Unitemized carried balance',
-        ledgerCarryNote: 'Difference between the saved account balance and the available active entries. It is carried before this history to preserve the account total; verify its amount and date against opening records. A negative value means credit.',
+        ledgerCarry: 'Unexplained difference',
+        ledgerCarryNote: 'Saved net balance minus the balance from dated entries. This difference is shown separately for review.',
         ledgerMismatch: 'Review required: saved balance differs from purchase/sale and settlement totals by',
     },
     fa: {
@@ -57,8 +57,8 @@ export const experienceCopy = {
         totalValue: 'ارزش مجموعی',
         balanceAfter: 'بیلانس پس از معامله',
         ledgerDateNote: 'بیلانس بر اساس تاریخ انتخاب‌شده محاسبه می‌شود؛ تاریخ‌های جدید در بالا است. اصل‌های اصلاح‌شده و باطل‌شده در بیلانس حساب نمی‌شود. طلبکاری جدا نشان داده می‌شود.',
-        ledgerCarry: 'بیلانس انتقالی بدون ریز معاملات',
-        ledgerCarryNote: 'تفاوت بیلانس ذخیره‌شده و معاملات فعال موجود است. برای حفظ مجموع حساب پیش از این تاریخچه انتقال می‌یابد؛ مبلغ و تاریخ آن را با اسناد آغاز حساب بررسی کنید. مقدار منفی طلبکاری است.',
+        ledgerCarry: 'تفاوت توضیح‌داده‌نشده',
+        ledgerCarryNote: 'تفاوت بیلانس ذخیره‌شده و بیلانس معاملات تاریخ‌دار برای بررسی جداگانه نشان داده می‌شود.',
         ledgerMismatch: 'نیاز به بررسی: تفاوت بیلانس ذخیره‌شده با مجموع خرید/فروش و تصفیه',
     },
     ps: {
@@ -88,8 +88,8 @@ export const experienceCopy = {
         totalValue: 'ټول ارزښت',
         balanceAfter: 'له معاملې وروسته پاتې حساب',
         ledgerDateNote: 'حساب د ټاکل شوو معاملو د نېټو له مخې محاسبه کېږي؛ نوې نېټې پورته دي. سم شوي او باطل شوي اصلي ریکارډونه په حساب کې نه شمېرل کېږي. طلبکاري جلا ښودل کېږي.',
-        ledgerCarry: 'له تفصیلي معاملو پرته راوړل شوی حساب',
-        ledgerCarryNote: 'دا د خوندي شوي حساب او شته فعالو معاملو توپیر دی. د ټول حساب د ساتلو لپاره تر دې تاریخچې مخکې راوړل کېږي؛ اندازه او نېټه یې له پخوانیو اسنادو سره وګورئ. منفي اندازه طلبکاري ده.',
+        ledgerCarry: 'ناڅرګند توپیر',
+        ledgerCarryNote: 'د خوندي شوي حساب او د نېټې لرونکو معاملو د حساب توپیر د کتنې لپاره جلا ښودل کېږي.',
         ledgerMismatch: 'کتنې ته اړتیا: د خوندي شوي حساب او د پېرود/پلور او تصفیې د ټولیزو اندازو توپیر',
     },
 };

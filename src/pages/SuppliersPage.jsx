@@ -701,7 +701,7 @@ export const SuppliersPage = () => {
                     {t.accountStatementAndHistory} ({selectedHistorySupplier.name})
                   </h3>
                   <span className="text-[11px] text-slate-500 font-mono">
-                    {t.phone}: {selectedHistorySupplier.phone || '-'} • {t.remainingDebt}: <CurrencyAmounts afn={selectedHistorySupplier.balanceOwed.toLocaleString()} usd={(selectedHistorySupplier.balanceOwedUsd || 0).toLocaleString()}/> • {t.theyOweUs}: <CurrencyAmounts afn={(selectedHistorySupplier.receivableBalance || 0).toLocaleString()} usd={(selectedHistorySupplier.receivableBalanceUsd || 0).toLocaleString()}/>
+                    {t.phone}: {selectedHistorySupplier.phone || '-'}
                   </span>
                 </div>
               </div>

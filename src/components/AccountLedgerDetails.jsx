@@ -14,11 +14,11 @@ export const AccountLedgerBalance = ({ transaction, role, t }) => {
 
 export const AccountLedgerNote = ({ ledger, lang }) => {
     const copy = experienceCopy[lang] || experienceCopy.en;
-    const carried = ['AFN', 'USD'].filter(currency => ledger.carried[currency] !== 0);
+    const difference = ['AFN', 'USD'].filter(currency => ledger.difference[currency] !== 0);
     const mismatch = ['AFN', 'USD'].filter(currency => ledger.summaryMismatch[currency] !== 0);
     return <div className="border-b border-slate-200 bg-slate-50 px-3 py-2 text-[10px] leading-5 text-slate-600">
         <p>{copy.ledgerDateNote}</p>
-        {carried.length > 0 && <p className="text-amber-900"><strong>{copy.ledgerCarry}: </strong>{carried.map(currency => <bdi key={currency} dir="ltr" className="me-3 inline-block">{money(ledger.carried[currency])} {currency}</bdi>)}<span className="block">{copy.ledgerCarryNote}</span></p>}
+        {difference.length > 0 && <p className="text-amber-900"><strong>{copy.ledgerCarry}: </strong>{difference.map(currency => <bdi key={currency} dir="ltr" className="me-3 inline-block">{money(ledger.difference[currency])} {currency}</bdi>)}<span className="block">{copy.ledgerCarryNote}</span></p>}
         {mismatch.length > 0 && <p className="text-rose-800"><strong>{copy.ledgerMismatch}: </strong>{mismatch.map(currency => <bdi key={currency} dir="ltr" className="me-3 inline-block">{money(ledger.summaryMismatch[currency])} {currency}</bdi>)}</p>}
     </div>;
 };

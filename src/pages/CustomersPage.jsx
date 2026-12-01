@@ -836,7 +836,7 @@ export const CustomersPage = () => {
                     {t.accountStatementAndHistory} ({selectedHistoryCustomer.name})
                   </h3>
                   <span className="text-[11px] text-slate-500 font-mono">
-                    {t.phone}: {selectedHistoryCustomer.phone || '-'} • {t.remainingDebt}: <CurrencyAmounts afn={selectedHistoryCustomer.balanceOwed.toLocaleString()} usd={(selectedHistoryCustomer.balanceOwedUsd || 0).toLocaleString()}/> • {t.weOweThem}: <CurrencyAmounts afn={(selectedHistoryCustomer.creditBalance || 0).toLocaleString()} usd={(selectedHistoryCustomer.creditBalanceUsd || 0).toLocaleString()}/>
+                    {t.phone}: {selectedHistoryCustomer.phone || '-'}
                   </span>
                 </div>
               </div>

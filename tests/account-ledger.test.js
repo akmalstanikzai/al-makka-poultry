@@ -16,7 +16,7 @@ test('customer backdated payment recalculates every later balance and preserves 
  const result=buildAccountLedger(party,'customer');
  assert.deepEqual(result.rows.map(row=>row.date),['2026-11-15','2026-11-12','2026-11-10']);
  assert.deepEqual(result.rows.map(row=>row.ledgerBalance),[12000,7000,10000]);
- assert.equal(result.carried.AFN,0);
+ assert.equal(result.difference.AFN,0);
  assert.equal(JSON.stringify(party),original);
  assert.equal(result.rows[0].accountBalanceAfter,15000);
 });
@@ -25,7 +25,7 @@ test('supplier backdated payment and purchase follow their business dates', () =
  const result=buildAccountLedger({balanceOwed:15000,totalPurchasedAmount:22000,totalPaid:7000,transactions:[
   entry('st-3','2026-11-12','payment',0,5000),entry('st-1','2026-11-10','purchase',12000,2000),entry('st-2','2026-11-15','purchase',10000,0),
  ]},'supplier');
- assert.equal(result.carried.AFN,0);
+ assert.equal(result.difference.AFN,0);
  assert.equal(balance(result,'st-1'),10000);
  assert.equal(balance(result,'st-3'),5000);
  assert.equal(balance(result,'st-2'),15000);
@@ -58,7 +58,7 @@ test('customer raw settlement subtracts its full value; account charges add debt
  const result=buildAccountLedger({totalPurchasedAmount:1000,totalPaid:100,rawSettledAmount:300,accountCharges:75,transactions:[
   entry('sale','2026-11-10','sale',1000,100),entry('raw','2026-11-11','raw_goods_settlement',300),entry('cash','2026-11-12','cash_given',50),entry('fee','2026-11-13','transport_fee',25),
  ]},'customer');
- assert.equal(result.carried.AFN,0);
+ assert.equal(result.difference.AFN,0);
  assert.deepEqual(result.rows.map(row=>row.ledgerBalance),[675,650,600,900]);
 });
 
@@ -68,13 +68,13 @@ test('cashAmount zero prevents advance credit applied to an invoice from being s
  ]},'customer');
  assert.equal(balance(result,'pay'),-100);
  assert.equal(balance(result,'sale'),0);
- assert.equal(result.carried.AFN,0);
+ assert.equal(result.difference.AFN,0);
 });
 
 test('legacy records fall back to paidAmount only if cashAmount is absent', () => {
  const result=buildAccountLedger({totalPurchasedAmount:100,totalPaid:25,transactions:[{id:'legacy',type:'sale',date:'2026-11-10',amount:100,paidAmount:25}]},'customer');
  assert.equal(balance(result,'legacy'),75);
- assert.equal(result.carried.AFN,0);
+ assert.equal(result.difference.AFN,0);
 });
 
 test('voided and corrected originals stay visible but do not affect balances; replacement retains same-day position', () => {
@@ -93,9 +93,9 @@ test('voided and corrected originals stay visible but do not affect balances; re
 
 test('saved manual/imported balances are preserved with an explicit carried difference and summary discrepancy', () => {
  const result=buildAccountLedger({balanceOwed:500,creditBalance:0,totalPurchasedAmount:100,totalPaid:0,transactions:[entry('sale','2026-11-10','sale',100)]},'customer');
- assert.equal(result.carried.AFN,400);
+ assert.equal(result.difference.AFN,400);
  assert.equal(result.summaryMismatch.AFN,400);
- assert.equal(balance(result,'sale'),500);
+ assert.equal(balance(result,'sale'),100);
 });
 
 test('money rounds at currency precision and repeated rebuilding is stable', () => {

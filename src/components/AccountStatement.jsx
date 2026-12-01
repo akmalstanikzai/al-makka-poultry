@@ -67,12 +67,18 @@ export const AccountStatement = ({ id, party, role, sales = [], t, lang, audit =
         .filter(transaction => audit || (transaction.status || 'active') === 'active')
         .map(transaction => getStatementRow(transaction, party, role, sales, t));
     const activeRows = rows.filter(transaction => (transaction.status || 'active') === 'active');
-    const cashAfn = amount(party.totalPaid);
-    const cashUsd = amount(party.totalPaidUsd);
-    const nonCashAfn = amount(isCustomer ? party.rawSettledAmount : party.goodsSettledAmount);
-    const nonCashUsd = amount(isCustomer ? party.rawSettledAmountUsd : party.goodsSettledAmountUsd);
-    const accountChargesAfn = amount(isCustomer ? party.accountCharges : 0);
-    const accountChargesUsd = amount(isCustomer ? party.accountChargesUsd : 0);
+    const sum = (currency, types, value) => activeRows.reduce((total, row) => {
+        if ((row.currency || 'AFN') !== currency || !types.includes(row.type)) return total;
+        return total + Math.round(amount(value(row)) * 100);
+    }, 0) / 100;
+    const invoice = isCustomer ? 'sale' : 'purchase';
+    const settlement = isCustomer ? 'raw_goods_settlement' : 'goods_settlement';
+    const bill = row => row.amount;
+    const cash = row => row.cashAmount ?? row.paidAmount;
+    const cashAfn = sum('AFN', [invoice, 'payment'], cash);
+    const cashUsd = sum('USD', [invoice, 'payment'], cash);
+    const nonCashAfn = sum('AFN', [settlement], bill);
+    const nonCashUsd = sum('USD', [settlement], bill);
     const direction = lang === 'en' ? 'ltr' : 'rtl';
     return <div id={id} className="receipt-document statement-document bg-white text-slate-900 p-5" dir={direction} lang={lang}>
       <header className="statement-header border-b-2 border-slate-900 pb-4">
@@ -134,13 +140,13 @@ export const AccountStatement = ({ id, party, role, sales = [], t, lang, audit =
         <h2 className="text-sm font-black mb-3">{t.statementFinalTotals}</h2>
         <div className="mb-3 rounded-lg bg-slate-100 px-3 py-2 text-xs"><span className="text-slate-500">{t.statementTotalQuantity}: </span><strong>{quantityTotals(activeRows, t, role)}</strong></div>
         <div className="grid grid-cols-2 gap-x-5 gap-y-3 text-xs">
-          <div><span className="block text-slate-500">{isCustomer ? t.statementTotalSales : t.statementTotalPurchases}</span><MoneyPair afn={party.totalPurchasedAmount} usd={party.totalPurchasedAmountUsd}/></div>
-          {isCustomer && <div><span className="block text-slate-500">{t.customerAccountCharges}</span><MoneyPair afn={accountChargesAfn} usd={accountChargesUsd} tone="text-blue-700"/></div>}
+          <div><span className="block text-slate-500">{isCustomer ? t.statementTotalSales : t.statementTotalPurchases}</span><MoneyPair afn={sum('AFN', [invoice], bill)} usd={sum('USD', [invoice], bill)}/></div>
+          {isCustomer && <div><span className="block text-slate-500">{t.customerAccountCharges}</span><MoneyPair afn={sum('AFN', ['cash_given', 'transport_fee'], bill)} usd={sum('USD', ['cash_given', 'transport_fee'], bill)} tone="text-blue-700"/></div>}
           <div><span className="block text-slate-500">{isCustomer ? t.cashReceivedFromCustomer : t.cashPaidToSupplier}</span><MoneyPair afn={cashAfn} usd={cashUsd} tone="text-emerald-700"/></div>
           <div><span className="block text-slate-500">{isCustomer ? t.nonCashRawSettled : t.nonCashGoodsSettled}</span><MoneyPair afn={nonCashAfn} usd={nonCashUsd} tone="text-emerald-700"/></div>
           <div><span className="block text-slate-500">{isCustomer ? t.totalSettledByCustomer : t.totalSettledWithSupplier}</span><MoneyPair afn={cashAfn + nonCashAfn} usd={cashUsd + nonCashUsd} tone="text-emerald-700"/></div>
-          <div><span className="block text-slate-500">{isCustomer ? t.statementTheyOweUs : t.statementWeOweSupplier}</span><MoneyPair afn={party.balanceOwed} usd={party.balanceOwedUsd} tone="text-rose-700"/></div>
-          <div><span className="block text-slate-500">{isCustomer ? t.weOweThem : t.theyOweUs}</span><MoneyPair afn={isCustomer ? party.creditBalance : party.receivableBalance} usd={isCustomer ? party.creditBalanceUsd : party.receivableBalanceUsd} tone="text-amber-700"/></div>
+          <div><span className="block text-slate-500">{isCustomer ? t.statementTheyOweUs : t.statementWeOweSupplier}</span><MoneyPair afn={Math.max(0, ledger.closing.AFN)} usd={Math.max(0, ledger.closing.USD)} tone="text-rose-700"/></div>
+          <div><span className="block text-slate-500">{isCustomer ? t.weOweThem : t.theyOweUs}</span><MoneyPair afn={Math.max(0, -ledger.closing.AFN)} usd={Math.max(0, -ledger.closing.USD)} tone="text-amber-700"/></div>
         </div>
       </section>
 
