@@ -4,6 +4,17 @@ const cents = value => {
     const number = Number(value);
     return Number.isFinite(number) ? Math.round((number + Math.sign(number) * Number.EPSILON) * 100) : 0;
 };
+// Display the position supported by the customer account components while
+// retaining the stored row for statement reconciliation.
+export const customerSummaryPosition = (customer, currency) => {
+    const suffix = currency === 'USD' ? 'Usd' : '';
+    const net = cents(customer['totalPurchasedAmount' + suffix])
+        + cents(customer['accountCharges' + suffix])
+        - cents(customer['totalPaid' + suffix])
+        - cents(customer['rawSettledAmount' + suffix]);
+    return { debt: Math.max(0, net) / 100, credit: Math.max(0, -net) / 100 };
+};
+
 const active = row => (row.status || 'active') === 'active';
 const code = row => row.currency === 'USD' ? 'USD' : 'AFN';
 const creationOrder = row => {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildAccountLedger } from '../src/lib/accountLedger.js';
+import { buildAccountLedger, customerSummaryPosition } from '../src/lib/accountLedger.js';
 
 const entry = (id, date, type, amount, cashAmount = 0, extra = {}) => ({id, date, type, amount, cashAmount, currency:'AFN', ...extra});
 const balance = (ledger,id) => ledger.rows.find(row=>row.id===id).ledgerBalance;
@@ -104,4 +104,13 @@ test('money rounds at currency precision and repeated rebuilding is stable', () 
  assert.equal(balance(result,'b'),0.3);
  assert.deepEqual(buildAccountLedger(party,'customer'),result);
  assert.deepEqual(buildAccountLedger({...party,transactions:[...party.transactions].reverse()},'customer'),result);
+});
+
+test('customer summary includes charges when the stored debt omits them', () => {
+ const customer = freeze({totalPurchasedAmount:3306510, totalPaid:1305428, rawSettledAmount:1332073.21, accountCharges:390200, balanceOwed:669008.79});
+ assert.deepEqual(customerSummaryPosition(customer, 'AFN'), {debt:1059208.79,credit:0});
+ assert.deepEqual(customerSummaryPosition(customer, 'USD'), {debt:0,credit:0});
+ const ledger = buildAccountLedger(customer, 'customer');
+ assert.equal(ledger.summaryMismatch.AFN, -390200);
+ assert.equal(ledger.closing.AFN, 0);
 });

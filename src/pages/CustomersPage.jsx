@@ -1,4 +1,4 @@
-import { buildAccountLedger } from '../lib/accountLedger';
+import { buildAccountLedger, customerSummaryPosition } from '../lib/accountLedger';
 import { AccountLedgerBalance, AccountLedgerNote } from '../components/AccountLedgerDetails';
 import { HistoryTypeBadge } from '../components/HistoryTypeBadge';
 import { experienceCopy } from '../lib/experienceCopy';
@@ -69,7 +69,11 @@ export const CustomersPage = () => {
     const [expandedCustomerIds, setExpandedCustomerIds] = useState({});
     // Never show a confirmed supplier as a customer while a server-side role
     // cleanup is pending or an older browser still has stale data.
-    const customers = db.customers.filter(customer => !isCanonicalSupplierName(customer.name));
+    const customers = db.customers.filter(customer => !isCanonicalSupplierName(customer.name)).map(stored => {
+        const afn = customerSummaryPosition(stored, 'AFN');
+        const usd = customerSummaryPosition(stored, 'USD');
+        return { ...stored, stored, balanceOwed: afn.debt, creditBalance: afn.credit, balanceOwedUsd: usd.debt, creditBalanceUsd: usd.credit };
+    });
     const customerTransactionDescription = transaction => ['sale', 'raw_goods_settlement'].includes(transaction.type)
         ? ''
         : getLocalizedTxDesc(transaction.description);
@@ -427,7 +431,7 @@ export const CustomersPage = () => {
             const hasCredit = (cust.creditBalance || 0) > 0 || (cust.creditBalanceUsd || 0) > 0;
             const isExpanded = !!expandedCustomerIds[cust.id];
             const transactionsCount = cust.transactions?.length || 0;
-            const ledger = isExpanded ? buildAccountLedger(cust, 'customer') : null;
+            const ledger = isExpanded ? buildAccountLedger(cust.stored, 'customer') : null;
             return (<React.Fragment key={cust.id}>
                     {index > 0 && <tr className="account-divider" aria-hidden="true"><td colSpan={7}><hr/></td></tr>}
                     <tr data-record-tone={recordTone(cust.id || cust.name)} className={`account-record grid min-w-0 grid-cols-1 overflow-hidden rounded-xl border border-slate-200 transition-colors sm:grid-cols-2 lg:grid-cols-3 2xl:table-row 2xl:rounded-none 2xl:border-0 ${hasDebt ? 'bg-rose-50/20 hover:bg-rose-50/40' : hasCredit ? 'bg-amber-50/30 hover:bg-amber-50/50' : 'bg-white hover:bg-slate-50/80'}`}>
@@ -528,7 +532,7 @@ export const CustomersPage = () => {
                               {t.receivePayment}
                             </button>
 
-                          <button type="button" onClick={() => { setStatementMode('current'); setSelectedHistoryCustomer(cust); }} className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer" title={t.printOfficialStatement}>
+                          <button type="button" onClick={() => { setStatementMode('current'); setSelectedHistoryCustomer(cust.stored); }} className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer" title={t.printOfficialStatement}>
                             <Printer className="w-4 h-4"/>
                           </button>
 
@@ -550,7 +554,7 @@ export const CustomersPage = () => {
                                   {copy.historyTitle} · {cust.name}
                                 </span>
                               </div>
-                              <button type="button" onClick={() => { setStatementMode('current'); setSelectedHistoryCustomer(cust); }} className="text-xs font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1 cursor-pointer">
+                              <button type="button" onClick={() => { setStatementMode('current'); setSelectedHistoryCustomer(cust.stored); }} className="text-xs font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1 cursor-pointer">
                                 <Printer className="w-3.5 h-3.5"/>
                                 <span>{t.printFullStatement}</span>
                               </button>

@@ -1,3 +1,4 @@
+import { customerSummaryPosition as customerAccountPosition } from '../lib/accountLedger';
 import { localDateValue as getLocalRecordDate, normalizeRecordDate } from '../lib/recordDate';
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { translations, getLocalizedTransactionType, getLocalizedTransactionDescription } from '../translations';
@@ -70,17 +71,6 @@ const applyCustomerSale = (customer, purchaseAmount, paidAmount, currency) => {
     const netBalance = updated[purchaseField] + (Number(updated[accountChargesField]) || 0)
         - updated[paidField] - (Number(updated[rawSettledField]) || 0);
     return { ...updated, [balanceField]: Math.max(0, netBalance), [creditField]: Math.max(0, -netBalance) };
-};
-const customerAccountPosition = (customer, currency) => {
-    const purchaseField = currencyField('totalPurchasedAmount', currency);
-    const paidField = currencyField('totalPaid', currency);
-    const rawSettledField = currencyField('rawSettledAmount', currency);
-    const accountChargesField = currencyField('accountCharges', currency);
-    const netBalance = (Number(customer[purchaseField]) || 0)
-        + (Number(customer[accountChargesField]) || 0)
-        - (Number(customer[paidField]) || 0)
-        - (Number(customer[rawSettledField]) || 0);
-    return { debt: Math.max(0, netBalance), credit: Math.max(0, -netBalance) };
 };
 const customerOutstandingBalance = (customer, currency) => {
     return customerAccountPosition(customer, currency).debt;
