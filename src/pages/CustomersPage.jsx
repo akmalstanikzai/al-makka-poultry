@@ -1,3 +1,5 @@
+import { buildAccountLedger } from '../lib/accountLedger';
+import { AccountLedgerBalance, AccountLedgerNote } from '../components/AccountLedgerDetails';
 import { HistoryTypeBadge } from '../components/HistoryTypeBadge';
 import { experienceCopy } from '../lib/experienceCopy';
 import { FormSection } from '../components/FormSection';
@@ -13,7 +15,7 @@ import { ReceiptActions } from '../components/ReceiptActions';
 import { TransactionHistoryEditor, TransactionVoidDialog } from '../components/TransactionHistoryEditor';
 import { normalizeDecimalInput } from '../lib/numberInput';
 import { isCanonicalSupplierName } from '../lib/partyRoles';
-import { getTransactionActivityTime, sortTransactionsNewestFirst } from '../lib/transactionSort';
+import { getTransactionActivityTime } from '../lib/transactionSort';
 import { getTransactionEntryDetails } from '../lib/transactionDetails';
 import { getSaleLineItems, saleUnitLabel } from '../lib/saleLineItems';
 import { Users, Search, Phone, MapPin, Trash2, X, Printer, History, Wallet, DollarSign, ArrowDownLeft, ChevronDown, ChevronUp, CheckCircle, Wheat, Pencil, HandCoins, Truck } from 'lucide-react';
@@ -425,6 +427,7 @@ export const CustomersPage = () => {
             const hasCredit = (cust.creditBalance || 0) > 0 || (cust.creditBalanceUsd || 0) > 0;
             const isExpanded = !!expandedCustomerIds[cust.id];
             const transactionsCount = cust.transactions?.length || 0;
+            const ledger = isExpanded ? buildAccountLedger(cust, 'customer') : null;
             return (<React.Fragment key={cust.id}>
                     {index > 0 && <tr className="account-divider" aria-hidden="true"><td colSpan={7}><hr/></td></tr>}
                     <tr data-record-tone={recordTone(cust.id || cust.name)} className={`account-record grid min-w-0 grid-cols-1 overflow-hidden rounded-xl border border-slate-200 transition-colors sm:grid-cols-2 lg:grid-cols-3 2xl:table-row 2xl:rounded-none 2xl:border-0 ${hasDebt ? 'bg-rose-50/20 hover:bg-rose-50/40' : hasCredit ? 'bg-amber-50/30 hover:bg-amber-50/50' : 'bg-white hover:bg-slate-50/80'}`}>
@@ -553,9 +556,10 @@ export const CustomersPage = () => {
                               </button>
                             </div>
 
+                            <AccountLedgerNote ledger={ledger} lang={lang}/>
                             {cust.transactions && cust.transactions.length > 0 ? (<>
                               <div className="transaction-list grid gap-3 p-3 2xl:hidden">
-                                {sortTransactionsNewestFirst(cust.transactions).map((tr) => (<article key={tr.id} data-transaction-type={tr.type} className={`transaction-card min-w-0 rounded-xl border border-slate-200 p-3 ${(tr.status || 'active') !== 'active' ? 'bg-slate-50 opacity-70' : 'bg-white'}`}>
+                                {ledger.rows.map((tr) => (<article key={tr.id} data-transaction-type={tr.type} className={`transaction-card min-w-0 rounded-xl border border-slate-200 p-3 ${(tr.status || 'active') !== 'active' ? 'bg-slate-50 opacity-70' : 'bg-white'}`}>
                                   <div className="transaction-card-heading flex flex-wrap items-start justify-between gap-2">
                                     <div className="flex min-w-0 flex-wrap items-center gap-2">
                                       <time dateTime={tr.date} className="font-mono text-xs text-slate-600">{tr.date}</time>
@@ -577,7 +581,7 @@ export const CustomersPage = () => {
                                     <div className="min-w-0 rounded-lg border border-slate-100 p-2"><dt className="text-[10px] text-slate-500">{copy.priceKg}</dt><dd className="mt-1 break-words font-mono text-slate-700">{tr.unitPrice != null ? `${Number(tr.unitPrice).toLocaleString('en-US')} ${tr.currency || 'AFN'}` : '-'}</dd></div>
                                     <div className="min-w-0 rounded-lg border border-slate-100 p-2"><dt className="text-[10px] text-slate-500">{copy.totalValue}</dt><dd className="mt-1 break-words font-mono font-bold text-slate-900">{tr.amount ? `${tr.amount.toLocaleString('en-US')} ${tr.currency || 'AFN'}` : '-'}</dd></div>
                                     <div className="min-w-0 rounded-lg border border-slate-100 p-2"><dt className="text-[10px] text-slate-500">{t.paymentOrDebtReduction}</dt><dd className="mt-1 break-words font-mono font-bold text-emerald-700">{['cash_given', 'transport_fee'].includes(tr.type) ? '-' : `${Number(tr.paidAmount || 0).toLocaleString('en-US')} ${tr.currency || 'AFN'}`}</dd></div>
-                                    <div className="col-span-2 min-w-0 rounded-lg border border-slate-100 p-2 sm:col-span-1"><dt className="text-[10px] text-slate-500">{copy.balanceAfter}</dt><dd className="mt-1 break-words font-mono font-bold text-rose-700">{Number(tr.accountBalanceAfter ?? tr.remainingAmount ?? 0).toLocaleString('en-US')} {tr.currency || 'AFN'}</dd></div>
+                                    <div className="col-span-2 min-w-0 rounded-lg border border-slate-100 p-2 sm:col-span-1"><dt className="text-[10px] text-slate-500">{copy.balanceAfter}</dt><dd className="mt-1 break-words font-mono font-bold text-rose-700"><AccountLedgerBalance transaction={tr} role="customer" t={t}/></dd></div>
                                   </dl>
                                 </article>))}
                               </div>
@@ -597,7 +601,7 @@ export const CustomersPage = () => {
                                     </tr>
                                   </thead>
                                   <tbody className="divide-y divide-slate-100">
-                                    {sortTransactionsNewestFirst(cust.transactions).map((tr) => (<tr key={tr.id} data-transaction-type={tr.type} className={`transaction-table-row hover:bg-slate-50/50 ${(tr.status || 'active') !== 'active' ? 'bg-slate-50 opacity-70' : ''}`}>
+                                    {ledger.rows.map((tr) => (<tr key={tr.id} data-transaction-type={tr.type} className={`transaction-table-row hover:bg-slate-50/50 ${(tr.status || 'active') !== 'active' ? 'bg-slate-50 opacity-70' : ''}`}>
                                         <td className="py-2.5 px-3 font-mono text-slate-600">{tr.date}</td>
                                         <td className="py-2.5 px-3">
                                           <HistoryTypeBadge type={tr.type} label={getLocalizedTxType(tr.type)}/>
@@ -620,7 +624,7 @@ export const CustomersPage = () => {
                                           {['cash_given', 'transport_fee'].includes(tr.type) ? '-' : `${Number(tr.paidAmount || 0).toLocaleString('en-US')} ${tr.currency || 'AFN'}`}
                                         </td>
                                         <td className="py-2.5 px-3 font-mono font-bold text-rose-700">
-                                          {Number(tr.accountBalanceAfter ?? tr.remainingAmount ?? 0).toLocaleString('en-US')} {tr.currency || 'AFN'}
+                                          <AccountLedgerBalance transaction={tr} role="customer" t={t}/>
                                         </td>
                                         <td className="py-2.5 px-3 print:hidden">
                                           <div className="flex items-center justify-center gap-1">

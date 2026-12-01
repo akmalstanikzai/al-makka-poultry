@@ -11,7 +11,7 @@ Copy `.env.example` to `.env` and set `VITE_SUPABASE_URL` plus
 database access is restricted to authenticated Supabase users by Row Level
 Security.
 
-## Database migrations
+## Database migrations..
 
 Migrations are stored in `supabase/migrations` in execution order:
 
@@ -79,8 +79,9 @@ The app loads all rows, including when the Supabase API row limit is lower
 than the requested page size. Use the refresh icon in the top bar to reload
 changes made directly in Supabase. Refresh waits for pending app edits to save
 and never writes fetched records back to the database or recalculates saved
-balances/payments. Historical transaction balances remain the values recorded
-on those transactions.
+balances/payments. Customer and supplier histories and printed statements calculate
+running balances by the selected transaction dates. The original stored values are preserved.
+See [account history balances](docs/account-history-balances.md) for reconciliation and deployment details.
 
 Supplier IDs are shown in full and can be searched. Transactions belong to the
 supplier whose `id` exactly matches their `supplier_id`; similarly named supplier

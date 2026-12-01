@@ -1,11 +1,12 @@
 import { CurrencyAmounts } from './CurrencyAmounts';
 import React from 'react';
-import { sortTransactionsNewestFirst } from '../lib/transactionSort';
+import { buildAccountLedger } from '../lib/accountLedger';
+import { AccountLedgerBalance, AccountLedgerNote } from './AccountLedgerDetails';
 import { findRelatedSale, getTransactionEntryDetails } from '../lib/transactionDetails';
 import { getSaleLineItems, saleUnitLabel } from '../lib/saleLineItems';
 
 const amount = value => Number(value || 0);
-const money = (value, currency) => `${amount(value).toLocaleString()} ${currency || 'AFN'}`;
+const money = (value, currency) => `${amount(value).toLocaleString('en-US')} ${currency || 'AFN'}`;
 
 const getStatementRow = (transaction, party, role, sales, t) => {
     const relatedSale = (transaction.type === 'sale' || transaction.type === 'goods_settlement')
@@ -36,7 +37,7 @@ const getStatementRow = (transaction, party, role, sales, t) => {
 const unitText = (row, t) => {
     if (row.unitQuantity == null || !row.unitType) return '-';
     const labels = { bag: t.statementBag, kg: t.statementKilo, ton: t.statementTon };
-    return `${amount(row.unitQuantity).toLocaleString()} ${labels[row.unitType] || row.unitType}`;
+    return `${amount(row.unitQuantity).toLocaleString('en-US')} ${labels[row.unitType] || row.unitType}`;
 };
 
 const quantityTotals = (rows, t, role) => {
@@ -51,17 +52,18 @@ const quantityTotals = (rows, t, role) => {
     }, {});
     return ['bag', 'kg', 'ton']
         .filter(unit => totals[unit] > 0)
-        .map(unit => `${totals[unit].toLocaleString()} ${{ bag: t.statementBag, kg: t.statementKilo, ton: t.statementTon }[unit]}`)
+        .map(unit => `${totals[unit].toLocaleString('en-US')} ${{ bag: t.statementBag, kg: t.statementKilo, ton: t.statementTon }[unit]}`)
         .join(' · ') || '-';
 };
 
 const MoneyPair = ({ afn, usd, tone = 'text-slate-900' }) => (
-    <strong dir="ltr" className={`inline-block font-mono ${tone}`}><CurrencyAmounts afn={amount(afn).toLocaleString()} usd={amount(usd).toLocaleString()}/></strong>
+    <strong dir="ltr" className={`inline-block font-mono ${tone}`}><CurrencyAmounts afn={amount(afn).toLocaleString('en-US')} usd={amount(usd).toLocaleString('en-US')}/></strong>
 );
 
 export const AccountStatement = ({ id, party, role, sales = [], t, lang, audit = false }) => {
     const isCustomer = role === 'customer';
-    const rows = sortTransactionsNewestFirst(party.transactions)
+    const ledger = buildAccountLedger(party, role);
+    const rows = ledger.rows
         .filter(transaction => audit || (transaction.status || 'active') === 'active')
         .map(transaction => getStatementRow(transaction, party, role, sales, t));
     const activeRows = rows.filter(transaction => (transaction.status || 'active') === 'active');
@@ -86,6 +88,7 @@ export const AccountStatement = ({ id, party, role, sales = [], t, lang, audit =
         </div>
       </header>
 
+      <AccountLedgerNote ledger={ledger} lang={lang}/>
       <section className="statement-ledger mt-4 overflow-x-auto rounded-xl border border-slate-300">
         <table className="w-full min-w-[760px] border-collapse text-[10px]">
           <thead className="bg-slate-900 text-white">
@@ -113,11 +116,11 @@ export const AccountStatement = ({ id, party, role, sales = [], t, lang, audit =
                 {row.billNumber && <span className="mt-0.5 block font-mono text-[9px] text-slate-500">{t.invoiceNumber}: #{row.billNumber}</span>}
                 {row.notes && <span className="statement-note mt-1 block text-[9px] leading-4 text-slate-600">{row.notes}</span>}
               </td>
-              <td className="p-2 font-mono whitespace-nowrap">{row.lineItems?.length ? row.lineItems.map((item, itemIndex) => <span key={`${row.id}-quantity-${itemIndex}`} className="block min-h-5">{item.unitQuantity.toLocaleString()} {saleUnitLabel(item.unitType, t)}</span>) : unitText(row, t)}</td>
+              <td className="p-2 font-mono whitespace-nowrap">{row.lineItems?.length ? row.lineItems.map((item, itemIndex) => <span key={`${row.id}-quantity-${itemIndex}`} className="block min-h-5">{item.unitQuantity.toLocaleString('en-US')} {saleUnitLabel(item.unitType, t)}</span>) : unitText(row, t)}</td>
               <td dir="ltr" className="p-2 font-mono whitespace-nowrap">{row.lineItems?.length ? row.lineItems.map((item, itemIndex) => <span key={`${row.id}-price-${itemIndex}`} className="block min-h-5">{money(item.salePricePerUnit, row.currency)}</span>) : row.pricePerUnit == null ? '-' : money(row.pricePerUnit, row.currency)}</td>
               <td dir="ltr" className="p-2 font-mono font-bold whitespace-nowrap">{row.type === 'payment' ? '-' : row.lineItems?.length ? <>{row.lineItems.map((item, itemIndex) => <span key={`${row.id}-total-${itemIndex}`} className="block min-h-5">{money(item.totalAmount, row.currency)}</span>)}{row.lineItems.length > 1 && <span className="mt-1 block border-t border-slate-300 pt-1">{money(row.amount, row.currency)}</span>}</> : money(row.amount, row.currency)}</td>
               <td dir="ltr" className="p-2 font-mono text-emerald-700 font-bold whitespace-nowrap">{row.type === 'cash_given' || row.type === 'transport_fee' ? '-' : money(row.paidAmount, row.currency)}</td>
-              <td dir="ltr" className="p-2 font-mono text-rose-700 font-bold whitespace-nowrap">{money(row.accountBalanceAfter ?? row.remainingAmount, row.currency)}</td>
+              <td dir="ltr" className="p-2 font-mono text-rose-700 font-bold whitespace-nowrap"><AccountLedgerBalance transaction={row} role={role} t={t}/></td>
               {audit && <td className="p-2 min-w-24 no-underline">
                 <strong className={inactive ? 'text-rose-700' : 'text-emerald-700'}>{inactive ? (rowStatus === 'voided' ? t.voided : t.corrected) : t.activeTransaction}</strong>
                 {row.correctionReason && <span className="mt-1 block text-[9px] leading-4 text-slate-600">{row.correctionReason}</span>}
