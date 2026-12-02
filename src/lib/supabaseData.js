@@ -213,7 +213,7 @@ export async function loadStateFromSupabase() {
                 amount: Number(tx.amount) || 0,
                 paidAmount: Number(tx.paid_amount) || 0,
                 cashAmount: tx.cash_amount == null ? undefined : Number(tx.cash_amount),
-                remainingAmount: Number(tx.remaining_amount) || 0,
+                remainingAmount: tx.remaining_amount == null ? undefined : Number(tx.remaining_amount),
                 currency: tx.currency || 'AFN',
                 status: tx.status || 'active',
                 reversalOf: tx.reversal_of || undefined,
@@ -263,7 +263,7 @@ export async function loadStateFromSupabase() {
                 amount: Number(tx.amount) || 0,
                 paidAmount: Number(tx.paid_amount) || 0,
                 cashAmount: tx.cash_amount == null ? undefined : Number(tx.cash_amount),
-                remainingAmount: Number(tx.remaining_amount) || 0,
+                remainingAmount: tx.remaining_amount == null ? undefined : Number(tx.remaining_amount),
                 currency: tx.currency || 'AFN',
                 status: tx.status || 'active',
                 reversalOf: tx.reversal_of || undefined,
@@ -450,7 +450,7 @@ export async function loadStateFromSupabase() {
 /**
  * Seeds initial factory data to Supabase if tables are newly created and empty.
  */
-export async function writeStateToSupabase(state) {
+export async function writeStateToSupabase(state, previousState) {
     if (!supabase)
         return false;
     return queueWrite(async () => {
@@ -477,7 +477,7 @@ export async function writeStateToSupabase(state) {
                 created_at: s.createdAt,
             }));
             await checked(supabase.from('suppliers').upsert(supRows), 'suppliers seed');
-            const txRows = state.suppliers.flatMap(s => s.transactions.map(t => ({
+            const txRows = state.suppliers.flatMap(s => changedRows(previousState?.suppliers.find(item => item.id === s.id)?.transactions || [], s.transactions).map(t => ({
                 id: t.id,
                 supplier_id: s.id,
                 raw_material_id: t.rawMaterialId || null,
@@ -553,7 +553,7 @@ export async function writeStateToSupabase(state) {
                 created_at: c.createdAt,
             }));
             await checked(supabase.from('customers').upsert(custRows), 'customers seed');
-            const custTxRows = state.customers.flatMap(c => c.transactions.map(t => ({
+            const custTxRows = state.customers.flatMap(c => changedRows(previousState?.customers.find(item => item.id === c.id)?.transactions || [], c.transactions).map(t => ({
                 id: t.id,
                 customer_id: c.id,
                 raw_material_id: t.rawMaterialId || null,
@@ -755,28 +755,29 @@ export async function writeStateToSupabase(state) {
     });
 }
 
+function changedRows(before, after) {
+    const previousById = new Map(before.map(item => [item.id, JSON.stringify(item)]));
+    return after.filter(item => previousById.get(item.id) !== JSON.stringify(item));
+}
+
 // Persist only records that changed. This keeps ordinary frontend edits from
 // resending every historical sale, transaction, batch, and inventory row.
 export async function persistStateChanges(previousState, nextState) {
     if (!previousState) return writeStateToSupabase(nextState);
-    const changed = (before, after) => {
-        const previousById = new Map(before.map(item => [item.id, JSON.stringify(item)]));
-        return after.filter(item => previousById.get(item.id) !== JSON.stringify(item));
-    };
     return writeStateToSupabase({
         ...nextState,
-        rawMaterials: changed(previousState.rawMaterials, nextState.rawMaterials),
-        rawMaterialPurchases: changed(previousState.rawMaterialPurchases || [], nextState.rawMaterialPurchases || []),
-        processedStock: changed(previousState.processedStock, nextState.processedStock),
-        suppliers: changed(previousState.suppliers, nextState.suppliers),
-        customers: changed(previousState.customers, nextState.customers),
-        counterCustomers: changed(previousState.counterCustomers || [], nextState.counterCustomers || []),
-        counterSales: changed(previousState.counterSales || [], nextState.counterSales || []),
-        formulas: changed(previousState.formulas, nextState.formulas),
-        productionBatches: changed(previousState.productionBatches, nextState.productionBatches),
-        sales: changed(previousState.sales, nextState.sales),
-        expenses: changed(previousState.expenses, nextState.expenses),
-    });
+        rawMaterials: changedRows(previousState.rawMaterials, nextState.rawMaterials),
+        rawMaterialPurchases: changedRows(previousState.rawMaterialPurchases || [], nextState.rawMaterialPurchases || []),
+        processedStock: changedRows(previousState.processedStock, nextState.processedStock),
+        suppliers: changedRows(previousState.suppliers, nextState.suppliers),
+        customers: changedRows(previousState.customers, nextState.customers),
+        counterCustomers: changedRows(previousState.counterCustomers || [], nextState.counterCustomers || []),
+        counterSales: changedRows(previousState.counterSales || [], nextState.counterSales || []),
+        formulas: changedRows(previousState.formulas, nextState.formulas),
+        productionBatches: changedRows(previousState.productionBatches, nextState.productionBatches),
+        sales: changedRows(previousState.sales, nextState.sales),
+        expenses: changedRows(previousState.expenses, nextState.expenses),
+    }, previousState);
 }
 
 export async function clearAllDataFromSupabase() {

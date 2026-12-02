@@ -15,6 +15,13 @@ export const customerSummaryPosition = (customer, currency) => {
     return { debt: Math.max(0, net) / 100, credit: Math.max(0, -net) / 100 };
 };
 
+export const supplierSummaryPosition = (supplier, currency) => {
+    const suffix = currency === 'USD' ? 'Usd' : '';
+    const net = cents(supplier['totalPurchasedAmount' + suffix])
+        - cents(supplier['totalPaid' + suffix]) - cents(supplier['goodsSettledAmount' + suffix]);
+    return { debt: Math.max(0, net) / 100, receivable: Math.max(0, -net) / 100 };
+};
+
 const active = row => (row.status || 'active') === 'active';
 const code = row => row.currency === 'USD' ? 'USD' : 'AFN';
 const creationOrder = row => {
@@ -77,14 +84,25 @@ export const buildAccountLedger = (party, role) => {
         summaryMismatch[currency] = (saved - summary) / 100;
     }
     const running = { AFN: 0, USD: 0 };
+    const firstDifference = {};
     const rows = ascending.map(transaction => {
         const currency = code(transaction);
         running[currency] += accountEntryEffectCents(transaction, role);
+        if (active(transaction) && !firstDifference[currency]) {
+            // A legacy invoice remainder can describe just that invoice.
+            const snapshot = transaction.accountBalanceAfter ?? (transaction.type === 'payment' ? transaction.remainingAmount : null);
+            if (snapshot != null) {
+                const saved = cents(snapshot) - cents(transaction.receivableAfter);
+                if (saved !== running[currency] && (saved !== 0 || running[currency] >= 0 || transaction.receivableAfter != null)) {
+                    firstDifference[currency] = { date: transaction.date, id: transaction.id, difference: (saved - running[currency]) / 100 };
+                }
+            }
+        }
         return {
             ...transaction,
             // Inactive audit entries stay visible but have no effect or balance.
             ledgerBalance: active(transaction) ? running[currency] / 100 : null,
         };
     }).reverse();
-    return { rows, difference, closing, summaryMismatch };
+    return { rows, difference, closing, summaryMismatch, firstDifference };
 };

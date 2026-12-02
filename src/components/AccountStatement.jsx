@@ -1,3 +1,4 @@
+import { experienceCopy } from '../lib/experienceCopy';
 import { CurrencyAmounts } from './CurrencyAmounts';
 import React from 'react';
 import { buildAccountLedger } from '../lib/accountLedger';
@@ -137,7 +138,7 @@ export const AccountStatement = ({ id, party, role, sales = [], t, lang, audit =
       </section>
 
       <section className="statement-totals mt-5 rounded-xl border-2 border-slate-900 p-4">
-        <h2 className="text-sm font-black mb-3">{t.statementFinalTotals}</h2>
+        <h2 className="text-sm font-black mb-3">{(experienceCopy[lang] || experienceCopy.en).datedEntryTotals}</h2>
         <div className="mb-3 rounded-lg bg-slate-100 px-3 py-2 text-xs"><span className="text-slate-500">{t.statementTotalQuantity}: </span><strong>{quantityTotals(activeRows, t, role)}</strong></div>
         <div className="grid grid-cols-2 gap-x-5 gap-y-3 text-xs">
           <div><span className="block text-slate-500">{isCustomer ? t.statementTotalSales : t.statementTotalPurchases}</span><MoneyPair afn={sum('AFN', [invoice], bill)} usd={sum('USD', [invoice], bill)}/></div>

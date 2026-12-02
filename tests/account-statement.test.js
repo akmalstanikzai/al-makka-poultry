@@ -24,8 +24,9 @@ test('printed customer and supplier statements use the same dated ledger as scre
    for (const lang of ['en','fa','ps']) {
     const t=translations[lang];
     const html=renderToStaticMarkup(React.createElement(AccountStatement,{party,role,t,lang}));
-    assert.ok(html.indexOf('2026-11-15')<html.indexOf('2026-11-12'));
-    assert.ok(html.indexOf('2026-11-12')<html.indexOf('2026-11-10'));
+    const table = html.split('statement-ledger')[1];
+    assert.ok(table.indexOf('2026-11-15')<table.indexOf('2026-11-12'));
+    assert.ok(table.indexOf('2026-11-12')<table.indexOf('2026-11-10'));
     assert.ok(!/999,999|888,888|777,777/.test(html));
     for (const row of ledger.rows) {
      const onScreen=renderToStaticMarkup(React.createElement(AccountLedgerBalance,{transaction:row,role,t}));

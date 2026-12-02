@@ -1,4 +1,4 @@
-import { buildAccountLedger } from '../lib/accountLedger';
+import { buildAccountLedger, supplierSummaryPosition } from '../lib/accountLedger';
 import { AccountLedgerBalance, AccountLedgerNote } from '../components/AccountLedgerDetails';
 import { HistoryTypeBadge } from '../components/HistoryTypeBadge';
 import { experienceCopy } from '../lib/experienceCopy';
@@ -193,14 +193,19 @@ export const SuppliersPage = () => {
         }
     };
     // Aggregated totals
-    const totalPurchasesAll = { AFN: db.suppliers.reduce((a,s)=>a+(s.totalPurchasedAmount||0),0), USD: db.suppliers.reduce((a,s)=>a+(s.totalPurchasedAmountUsd||0),0) };
-    const totalCashPaidAll = { AFN: db.suppliers.reduce((a,s)=>a+(s.totalPaid||0),0), USD: db.suppliers.reduce((a,s)=>a+(s.totalPaidUsd||0),0) };
-    const totalGoodsSettledAll = { AFN: db.suppliers.reduce((a,s)=>a+(s.goodsSettledAmount||0),0), USD: db.suppliers.reduce((a,s)=>a+(s.goodsSettledAmountUsd||0),0) };
+    const suppliers = db.suppliers.map(stored => {
+        const afn = supplierSummaryPosition(stored, 'AFN');
+        const usd = supplierSummaryPosition(stored, 'USD');
+        return { ...stored, stored, balanceOwed: afn.debt, receivableBalance: afn.receivable, balanceOwedUsd: usd.debt, receivableBalanceUsd: usd.receivable };
+    });
+    const totalPurchasesAll = { AFN: suppliers.reduce((a,s)=>a+(s.totalPurchasedAmount||0),0), USD: suppliers.reduce((a,s)=>a+(s.totalPurchasedAmountUsd||0),0) };
+    const totalCashPaidAll = { AFN: suppliers.reduce((a,s)=>a+(s.totalPaid||0),0), USD: suppliers.reduce((a,s)=>a+(s.totalPaidUsd||0),0) };
+    const totalGoodsSettledAll = { AFN: suppliers.reduce((a,s)=>a+(s.goodsSettledAmount||0),0), USD: suppliers.reduce((a,s)=>a+(s.goodsSettledAmountUsd||0),0) };
     const totalSettledAll = { AFN: totalCashPaidAll.AFN + totalGoodsSettledAll.AFN, USD: totalCashPaidAll.USD + totalGoodsSettledAll.USD };
-    const totalOwedAll = { AFN: db.suppliers.reduce((a,s)=>a+(s.balanceOwed||0),0), USD: db.suppliers.reduce((a,s)=>a+(s.balanceOwedUsd||0),0) };
-    const creditorCount = db.suppliers.filter(s => (s.balanceOwed || 0) > 0 || (s.balanceOwedUsd || 0) > 0).length;
+    const totalOwedAll = { AFN: suppliers.reduce((a,s)=>a+(s.balanceOwed||0),0), USD: suppliers.reduce((a,s)=>a+(s.balanceOwedUsd||0),0) };
+    const creditorCount = suppliers.filter(s => (s.balanceOwed || 0) > 0 || (s.balanceOwedUsd || 0) > 0).length;
     const normalizedSearch = searchTerm.trim().toLowerCase();
-    const filteredSuppliers = db.suppliers.filter(s => {
+    const filteredSuppliers = suppliers.filter(s => {
         const hasMatchingBill = normalizedSearch && (
             (s.transactions || []).some(transaction => String(transaction.billNumber || '').toLowerCase().includes(normalizedSearch))
             || db.sales.some(sale => String(sale.billNumber || '').toLowerCase().includes(normalizedSearch)
@@ -243,7 +248,7 @@ export const SuppliersPage = () => {
             <div className="text-xl font-bold font-mono text-slate-900 mt-1">
               <CurrencyAmounts afn={totalPurchasesAll.AFN.toLocaleString()} usd={totalPurchasesAll.USD.toLocaleString()}/>
             </div>
-            <span className="text-xs text-slate-500">{db.suppliers.length} {t.navSuppliers}</span>
+            <span className="text-xs text-slate-500">{suppliers.length} {t.navSuppliers}</span>
           </div>
           <div className="p-3 bg-amber-100 text-amber-700 rounded-xl border border-amber-200">
             <Truck className="w-6 h-6"/>
@@ -297,7 +302,7 @@ export const SuppliersPage = () => {
             <button type="button" aria-pressed={statusFilter === 'all'} onClick={() => setStatusFilter('all')} className={`px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer ${statusFilter === 'all'
             ? 'bg-amber-600 text-white shadow-xs'
             : 'text-slate-600 hover:text-slate-900'}`}>
-              {t.allUnits} ({db.suppliers.length})
+              {t.allUnits} ({suppliers.length})
             </button>
             <button type="button" aria-pressed={statusFilter === 'creditors'} onClick={() => setStatusFilter('creditors')} className={`px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer ${statusFilter === 'creditors'
             ? 'bg-rose-600 text-white shadow-xs'
@@ -307,7 +312,7 @@ export const SuppliersPage = () => {
             <button type="button" aria-pressed={statusFilter === 'settled'} onClick={() => setStatusFilter('settled')} className={`px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer ${statusFilter === 'settled'
             ? 'bg-emerald-600 text-white shadow-xs'
             : 'text-slate-600 hover:text-slate-900'}`}>
-              {t.settled} ({db.suppliers.length - creditorCount})
+              {t.settled} ({suppliers.length - creditorCount})
             </button>
           </div>
         </div>
@@ -332,7 +337,7 @@ export const SuppliersPage = () => {
             const hasReceivable = (sup.receivableBalance || 0) > 0 || (sup.receivableBalanceUsd || 0) > 0;
             const isExpanded = !!expandedSupplierIds[sup.id];
             const transactionsCount = sup.transactions?.length || 0;
-            const ledger = isExpanded ? buildAccountLedger(sup, 'supplier') : null;
+            const ledger = isExpanded ? buildAccountLedger(sup.stored, 'supplier') : null;
             return (<React.Fragment key={sup.id}>
                     {index > 0 && <tr className="account-divider" aria-hidden="true"><td colSpan={7}><hr/></td></tr>}
                     <tr data-record-tone={recordTone(sup.id || sup.name)} className={`account-record grid min-w-0 grid-cols-1 overflow-hidden rounded-xl border border-slate-200 transition-colors sm:grid-cols-2 lg:grid-cols-3 2xl:table-row 2xl:rounded-none 2xl:border-0 ${hasDebt ? 'bg-rose-50/20 hover:bg-rose-50/40' : hasReceivable ? 'bg-sky-50/30 hover:bg-sky-50/50' : 'bg-white hover:bg-slate-50/80'}`}>
@@ -433,7 +438,7 @@ export const SuppliersPage = () => {
 
                           <button type="button" onClick={() => openSupplierEdit(sup)} className="p-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 transition-colors cursor-pointer" title={t.editSupplier}><Pencil className="w-4 h-4"/></button>
 
-                          <button type="button" onClick={() => { setStatementMode('current'); setSelectedHistorySupplier(sup); }} className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer" title={t.printOfficialStatement}>
+                          <button type="button" onClick={() => { setStatementMode('current'); setSelectedHistorySupplier(sup.stored); }} className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer" title={t.printOfficialStatement}>
                             <Printer className="w-4 h-4"/>
                           </button>
 
@@ -455,7 +460,7 @@ export const SuppliersPage = () => {
                                   {copy.historyTitle} · {sup.name}
                                 </span>
                               </div>
-                              <button type="button" onClick={() => { setStatementMode('current'); setSelectedHistorySupplier(sup); }} className="text-xs font-semibold text-amber-600 hover:text-amber-800 flex items-center gap-1 cursor-pointer">
+                              <button type="button" onClick={() => { setStatementMode('current'); setSelectedHistorySupplier(sup.stored); }} className="text-xs font-semibold text-amber-600 hover:text-amber-800 flex items-center gap-1 cursor-pointer">
                                 <Printer className="w-3.5 h-3.5"/>
                                 <span>{t.printFullStatement}</span>
                               </button>

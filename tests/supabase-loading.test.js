@@ -46,7 +46,7 @@ test('a later page failure returns an error instead of presenting a partial data
 // Exercise the real browser data loader in Node, substituting only its Supabase
 // client dependency. No network calls or live database credentials are used.
 let loaderSequence = 0;
-async function createLoader(tables) {
+async function createLoader(tables, writtenRows) {
     const calls = [];
     let writes = 0;
     const client = {
@@ -61,7 +61,12 @@ async function createLoader(tables) {
                     return { data: rows.slice(start, Math.min(end + 1, start + 10)), error: null, count: options?.count === 'exact' ? rows.length : null };
                 },
                 async maybeSingle() { return { data: { cash_in_hand: 0, cash_in_hand_usd: 0 }, error: null }; },
-                upsert() { writes++; throw Error('Unexpected write during a read'); },
+                async upsert(rows) {
+                    writes++;
+                    if (!writtenRows) throw Error('Unexpected write during a read');
+                    writtenRows.push({ table, rows });
+                    return { error: null };
+                },
             };
             return query;
         },
@@ -72,8 +77,8 @@ async function createLoader(tables) {
     source = source.replace("import { supabase } from './supabase';", `const supabase = globalThis[${JSON.stringify(key)}];`)
         .replace(/from '(\.\/[^']+)'/g, (_, dependency) => `from '${new URL(`${dependency}.js`, new URL('../src/lib/supabaseData.js', import.meta.url)).href}'`);
     try {
-        const { loadStateFromSupabase } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
-        return { load: loadStateFromSupabase, calls, writes: () => writes };
+        const { loadStateFromSupabase, persistStateChanges } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+        return { load: loadStateFromSupabase, persist: persistStateChanges, calls, writes: () => writes };
     } finally { delete globalThis[key]; }
 }
 
@@ -123,4 +128,19 @@ test('reload reflects external edits and preserves stored balances and invoice p
     assert.equal(state.sales[0].paidAmount, 100);
     assert.equal(state.sales[0].remainingAmount, 400);
     assert.equal(loader.writes(), 0);
+});
+
+test('saving a customer payment only writes that payment and its account summary', async () => {
+    const written = [];
+    const loader = await createLoader({
+        customers: [{ id: 'c1', name: 'Buyer', total_purchased_amount: 100, balance_owed: 100 }],
+        customer_transactions: [{ id: 'old-sale', customer_id: 'c1', type: 'sale', amount: 100 }],
+    }, written);
+    const { state } = await loader.load();
+    const customer = state.customers[0];
+    const payment = { id: 'new-payment', type: 'payment', amount: 0, paidAmount: 20, remainingAmount: 80, date: '2026-11-24' };
+    const next = { ...state, customers: [{ ...customer, totalPaid: 20, balanceOwed: 80, transactions: [payment, ...customer.transactions] }] };
+    assert.equal(await loader.persist(state, next), true);
+    assert.deepEqual(written.find(call => call.table === 'customer_transactions').rows.map(row => row.id), ['new-payment']);
+    assert.equal(written.find(call => call.table === 'customers').rows[0].balance_owed, 80);
 });

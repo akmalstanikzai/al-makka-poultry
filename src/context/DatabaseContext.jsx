@@ -248,14 +248,16 @@ export const DatabaseProvider = ({ children }) => {
             if (!isConfirmed?.(refreshed.state)) {
                 // Resume the same operation with the same record IDs. Upserts
                 // make this idempotent and avoid creating a duplicate retry.
-                const resumed = await persistStateChanges(refreshed.state, nextState);
+                const resumed = await persistStateChanges(db, nextState);
                 if (!resumed) {
                     refreshed = await loadStateFromSupabase();
                     if (!refreshed?.state || !isConfirmed?.(refreshed.state)) return false;
                     committedState = refreshed.state;
                 }
                 else {
-                    committedState = nextState;
+                    const verified = await loadStateFromSupabase();
+                    if (!verified?.state || !isConfirmed?.(verified.state)) return false;
+                    committedState = verified.state;
                 }
             }
             else {

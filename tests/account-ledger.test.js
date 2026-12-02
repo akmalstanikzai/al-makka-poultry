@@ -114,3 +114,12 @@ test('customer summary includes charges when the stored debt omits them', () => 
  assert.equal(ledger.summaryMismatch.AFN, -390200);
  assert.equal(ledger.closing.AFN, 0);
 });
+
+test('first difference uses dated account snapshots and skips a legacy invoice remainder', () => {
+ const party = {transactions:[
+  {id:'later', date:'2026-11-10', type:'sale', amount:80, accountBalanceAfter:200},
+  {id:'first', date:'2026-11-01', type:'sale', amount:50, remainingAmount:20},
+  {id:'backdated', date:'2026-11-04', type:'payment', cashAmount:30, remainingAmount:35},
+ ]};
+ assert.deepEqual(buildAccountLedger(party,'customer').firstDifference.AFN,{id:'backdated',date:'2026-11-04',difference:15});
+});
