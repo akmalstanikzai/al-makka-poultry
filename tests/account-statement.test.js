@@ -57,6 +57,21 @@ test('printed customer and supplier statements use the same dated ledger as scre
    assert.ok(!footer.includes('13,000'));
    if (role === 'customer') assert.ok(carryHtml.includes('1,000 AFN'));
   }
+  const supplier = {
+   id:'01', name:'Test Supplier', totalPurchasedAmount:12130752, totalPaid:0,
+   goodsSettledAmount:788700, balanceOwed:11342052,
+   transactions:[
+    {id:'purchase',date:'2026-10-21',type:'purchase',amount:7542793.51,cashAmount:0,currency:'AFN'},
+    {id:'payment',date:'2026-11-21',type:'payment',amount:0,cashAmount:1576450,currency:'AFN'},
+    {id:'settlement',date:'2026-11-23',type:'goods_settlement',amount:788700,currency:'AFN'},
+   ],
+  };
+  const supplierHtml = renderToStaticMarkup(React.createElement(AccountStatement,{party:supplier,role:'supplier',t:translations.en,lang:'en'}));
+  const supplierFooter = supplierHtml.split('statement-totals')[1];
+  assert.match(supplierFooter, /Current supplier balance[\s\S]*?11,342,052/);
+  assert.match(supplierFooter, /Balance from listed transactions[\s\S]*?5,177,643.51/);
+  assert.match(supplierFooter, /Difference to check[\s\S]*?6,164,408.49/);
+  assert.ok(!supplierFooter.includes(translations.en.statementWeOweSupplier));
  } finally { await vite.close(); }
 });
 

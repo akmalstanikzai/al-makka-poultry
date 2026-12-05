@@ -95,8 +95,7 @@ export const AccountStatement = ({ id, party, role, sales = [], t, lang, audit =
         </div>
       </header>
 
-      {isCustomer ? <AccountLedgerNote ledger={ledger} lang={lang}/>
-        : <SupplierBalanceSummary supplier={party} ledger={ledger} lang={lang} t={t}/>}
+      {isCustomer && <AccountLedgerNote ledger={ledger} lang={lang}/>}
       <section className="statement-ledger mt-4 overflow-x-auto rounded-xl border border-slate-300">
         <table className="w-full min-w-[760px] border-collapse text-[10px]">
           <thead className="bg-slate-900 text-white">
@@ -147,9 +146,14 @@ export const AccountStatement = ({ id, party, role, sales = [], t, lang, audit =
           <div><span className="block text-slate-500">{isCustomer ? t.cashReceivedFromCustomer : t.cashPaidToSupplier}</span><MoneyPair afn={cashAfn} usd={cashUsd} tone="text-emerald-700"/></div>
           <div><span className="block text-slate-500">{isCustomer ? t.nonCashRawSettled : t.nonCashGoodsSettled}</span><MoneyPair afn={nonCashAfn} usd={nonCashUsd} tone="text-emerald-700"/></div>
           <div><span className="block text-slate-500">{isCustomer ? t.totalSettledByCustomer : t.totalSettledWithSupplier}</span><MoneyPair afn={cashAfn + nonCashAfn} usd={cashUsd + nonCashUsd} tone="text-emerald-700"/></div>
-          <div><span className="block text-slate-500">{isCustomer ? t.statementTheyOweUs : t.statementWeOweSupplier}</span><MoneyPair afn={Math.max(0, ledger.closing.AFN)} usd={Math.max(0, ledger.closing.USD)} tone="text-rose-700"/></div>
-          <div><span className="block text-slate-500">{isCustomer ? t.weOweThem : t.theyOweUs}</span><MoneyPair afn={Math.max(0, -ledger.closing.AFN)} usd={Math.max(0, -ledger.closing.USD)} tone="text-amber-700"/></div>
+          {isCustomer && <>
+            <div><span className="block text-slate-500">{t.statementTheyOweUs}</span><MoneyPair afn={Math.max(0, ledger.closing.AFN)} usd={Math.max(0, ledger.closing.USD)} tone="text-rose-700"/></div>
+            <div><span className="block text-slate-500">{t.weOweThem}</span><MoneyPair afn={Math.max(0, -ledger.closing.AFN)} usd={Math.max(0, -ledger.closing.USD)} tone="text-amber-700"/></div>
+          </>}
         </div>
+        {!isCustomer && <div className="mt-3">
+          <SupplierBalanceSummary supplier={party} ledger={ledger} lang={lang} t={t}/>
+        </div>}
       </section>
 
       <p className="mt-4 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[9px] leading-4 text-slate-600">{audit ? t.auditStatementNote : t.currentStatementNote}</p>
