@@ -2,7 +2,7 @@ import { experienceCopy } from '../lib/experienceCopy';
 import { CurrencyAmounts } from './CurrencyAmounts';
 import React from 'react';
 import { buildAccountLedger } from '../lib/accountLedger';
-import { AccountLedgerBalance, AccountLedgerNote } from './AccountLedgerDetails';
+import { AccountLedgerBalance, AccountLedgerNote, SupplierBalanceSummary } from './AccountLedgerDetails';
 import { findRelatedSale, getTransactionEntryDetails } from '../lib/transactionDetails';
 import { getSaleLineItems, saleUnitLabel } from '../lib/saleLineItems';
 
@@ -95,7 +95,8 @@ export const AccountStatement = ({ id, party, role, sales = [], t, lang, audit =
         </div>
       </header>
 
-      <AccountLedgerNote ledger={ledger} lang={lang}/>
+      {isCustomer ? <AccountLedgerNote ledger={ledger} lang={lang}/>
+        : <SupplierBalanceSummary supplier={party} ledger={ledger} lang={lang} t={t}/>}
       <section className="statement-ledger mt-4 overflow-x-auto rounded-xl border border-slate-300">
         <table className="w-full min-w-[760px] border-collapse text-[10px]">
           <thead className="bg-slate-900 text-white">

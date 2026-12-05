@@ -1,5 +1,5 @@
 import { buildAccountLedger, supplierSummaryPosition } from '../lib/accountLedger';
-import { AccountLedgerBalance, AccountLedgerNote } from '../components/AccountLedgerDetails';
+import { AccountLedgerBalance, SupplierBalanceSummary } from '../components/AccountLedgerDetails';
 import { HistoryTypeBadge } from '../components/HistoryTypeBadge';
 import { experienceCopy } from '../lib/experienceCopy';
 import { FormSection } from '../components/FormSection';
@@ -466,7 +466,7 @@ export const SuppliersPage = () => {
                               </button>
                             </div>
 
-                            <AccountLedgerNote ledger={ledger} lang={lang}/>
+                            <SupplierBalanceSummary supplier={sup.stored} ledger={ledger} lang={lang} t={t}/>
                             {sup.transactions && sup.transactions.length > 0 ? (<>
                               <div className="transaction-list grid gap-3 p-3 2xl:hidden">
                                 {ledger.rows.map((tr) => (<article key={tr.id} data-transaction-type={tr.type} className={`transaction-card min-w-0 rounded-xl border border-slate-200 p-3 ${(tr.status || 'active') !== 'active' ? 'bg-slate-50 opacity-70' : 'bg-white'}`}>

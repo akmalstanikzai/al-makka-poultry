@@ -1,4 +1,4 @@
-import { customerSummaryPosition as customerAccountPosition } from '../lib/accountLedger';
+import { customerSummaryPosition as customerAccountPosition, supplierSummaryPosition as supplierAccountPosition } from '../lib/accountLedger';
 import { localDateValue as getLocalRecordDate, normalizeRecordDate } from '../lib/recordDate';
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { translations, getLocalizedTransactionType, getLocalizedTransactionDescription } from '../translations';
@@ -38,23 +38,13 @@ const applySupplierPurchase = (supplier, purchaseAmount, paidAmount, currency) =
     const paidField = currencyField('totalPaid', currency);
     const balanceField = currencyField('balanceOwed', currency);
     const receivableField = currencyField('receivableBalance', currency);
-    const settledField = currencyField('goodsSettledAmount', currency);
     const updated = {
         ...supplier,
         [purchaseField]: (Number(supplier[purchaseField]) || 0) + (Number(purchaseAmount) || 0),
         [paidField]: (Number(supplier[paidField]) || 0) + (Number(paidAmount) || 0),
     };
-    const netBalance = updated[purchaseField] - updated[paidField] - (Number(updated[settledField]) || 0);
-    return { ...updated, [balanceField]: Math.max(0, netBalance), [receivableField]: Math.max(0, -netBalance) };
-};
-const supplierAccountPosition = (supplier, currency) => {
-    const purchaseField = currencyField('totalPurchasedAmount', currency);
-    const paidField = currencyField('totalPaid', currency);
-    const settledField = currencyField('goodsSettledAmount', currency);
-    const netBalance = (Number(supplier[purchaseField]) || 0)
-        - (Number(supplier[paidField]) || 0)
-        - (Number(supplier[settledField]) || 0);
-    return { debt: Math.max(0, netBalance), receivable: Math.max(0, -netBalance) };
+    const { debt, receivable } = supplierAccountPosition(updated, currency);
+    return { ...updated, [balanceField]: debt, [receivableField]: receivable };
 };
 const applyCustomerSale = (customer, purchaseAmount, paidAmount, currency) => {
     const purchaseField = currencyField('totalPurchasedAmount', currency);
@@ -859,8 +849,10 @@ export const DatabaseProvider = ({ children }) => {
         currency = currencyCode(currency);
         const balanceField = currencyField('balanceOwed', currency);
         const paidField = currencyField('totalPaid', currency);
-        const actualPay = Math.min(amountToPay, Number(sup[balanceField]) || 0);
-        const newRemaining = Math.max(0, (Number(sup[balanceField]) || 0) - actualPay);
+        const actualPay = Math.min(amountToPay, supplierAccountPosition(sup, currency).debt);
+        if (actualPay <= 0) return { success: false, error: t.paymentAmountRequired };
+        const supplierAfterPayment = { ...sup, [paidField]: (Number(sup[paidField]) || 0) + actualPay };
+        const { debt: newRemaining, receivable } = supplierAccountPosition(supplierAfterPayment, currency);
         const transactionId = `st-${Date.now()}`;
         const transaction = {
             id: transactionId,
@@ -875,9 +867,9 @@ export const DatabaseProvider = ({ children }) => {
         };
         const updatedSuppliers = [...db.suppliers];
         updatedSuppliers[supIndex] = {
-            ...sup,
-            [paidField]: (Number(sup[paidField]) || 0) + actualPay,
+            ...supplierAfterPayment,
             [balanceField]: newRemaining,
+            [currencyField('receivableBalance', currency)]: receivable,
             transactions: [transaction, ...sup.transactions],
         };
         const nextState = {
@@ -911,7 +903,7 @@ export const DatabaseProvider = ({ children }) => {
         const receivableField = currencyField('receivableBalance', currency);
         const goodsSettledField = currencyField('goodsSettledAmount', currency);
         const totalAmount = unitQuantity * salePricePerUnit;
-        const offsetAmount = Math.min(totalAmount, Number(supplier[balanceField]) || 0);
+        const offsetAmount = Math.min(totalAmount, supplierAccountPosition(supplier, currency).debt);
         const customerDebt = Math.max(0, totalAmount - offsetAmount);
         const timestamp = Date.now();
         const today = normalizeRecordDate(settlement.date);
