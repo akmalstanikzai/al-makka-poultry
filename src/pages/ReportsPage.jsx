@@ -23,10 +23,10 @@ export const ReportsPage = () => {
         if (!file)
             return;
         const reader = new FileReader();
-        reader.onload = (event) => {
+        reader.onload = async (event) => {
             const content = event.target?.result;
             if (content) {
-                const success = importDatabase(content);
+                const success = await importDatabase(content);
                 if (success) {
                     setImportStatus(t.dbRestoreSuccess);
                     setTimeout(() => setImportStatus(null), 4000);

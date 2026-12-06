@@ -2056,12 +2056,23 @@ export const DatabaseProvider = ({ children }) => {
         downloadAnchor.click();
         downloadAnchor.remove();
     };
-    const importDatabase = (jsonData) => {
+    const importDatabase = async (jsonData) => {
         try {
             const parsed = JSON.parse(jsonData);
             if (parsed.rawMaterials && parsed.processedStock && parsed.suppliers && parsed.customers) {
-                setDb({ ...emptyFactoryData, ...parsed });
-                writeStateToSupabase({ ...emptyFactoryData, ...parsed });
+                const restored = { ...emptyFactoryData, ...parsed };
+                if (!await writeStateToSupabase(restored)) return false;
+                // Restore merges into the database. Load the result before
+                // publishing it so the background writer sees the same state.
+                const result = await loadStateFromSupabase();
+                if (!result?.state) return false;
+                lastSyncedState.current = JSON.stringify(result.state);
+                persistedStateRef.current = result.state;
+                pendingStateRef.current = null;
+                currentDbRef.current = result.state;
+                setDb(result.state);
+                setIsSupabaseConnected(true);
+                setDatabaseError(null);
                 return true;
             }
             return false;
