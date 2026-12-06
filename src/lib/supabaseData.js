@@ -84,21 +84,6 @@ async function loadCashInHand() {
     const usdValue = Number(data?.cash_in_hand_usd);
     return Number.isFinite(value) ? { AFN: value, USD: Number.isFinite(usdValue) ? usdValue : 0 } : null;
 }
-async function saveCashInHand(cashInHand, cashInHandUsd = 0) {
-    if (!supabase)
-        return;
-    const { error } = await supabase.from('factory_state').upsert({
-        id: 'default',
-        cash_in_hand: cashInHand,
-        cash_in_hand_usd: cashInHandUsd,
-        updated_at: new Date().toISOString(),
-    });
-    if (error) {
-        // This is optional until the included migration is installed.  Do not
-        // prevent the rest of the state from being saved in the meantime.
-        console.warn('factory_state could not be saved:', error.message);
-    }
-}
 /**
  * Loads the complete database state from Supabase tables.
  */
@@ -183,6 +168,7 @@ export async function loadStateFromSupabase() {
             totalPurchasedAmountUsd: Number(s.total_purchased_amount_usd) || 0,
             totalPaid: Number(s.total_paid) || 0,
             totalPaidUsd: Number(s.total_paid_usd) || 0,
+            openingBalances: s.opening_balances || {},
             goodsSettledAmount: Number(s.goods_settled_amount) || 0,
             goodsSettledAmountUsd: Number(s.goods_settled_amount_usd) || 0,
             balanceOwed: Number(s.balance_owed) || 0,
@@ -232,6 +218,7 @@ export async function loadStateFromSupabase() {
             totalPurchasedAmountUsd: Number(c.total_purchased_amount_usd) || 0,
             totalPaid: Number(c.total_paid) || 0,
             totalPaidUsd: Number(c.total_paid_usd) || 0,
+            openingBalances: c.opening_balances || {},
             rawSettledAmount: Number(c.raw_settled_amount) || 0,
             rawSettledAmountUsd: Number(c.raw_settled_amount_usd) || 0,
             accountCharges: Number(c.account_charges) || 0,
@@ -454,6 +441,7 @@ export async function writeStateToSupabase(state, previousState) {
     if (!supabase)
         return false;
     return queueWrite(async () => {
+        const batches = {};
         // Parents are always written before their dependants. This matters when
         // foreign keys are enabled and fixes writes that previously failed only
         // after a page refresh.
@@ -475,8 +463,9 @@ export async function writeStateToSupabase(state, previousState) {
                 receivable_balance: s.receivableBalance || 0,
                 receivable_balance_usd: s.receivableBalanceUsd || 0,
                 created_at: s.createdAt,
+                ...(s.openingBalances && { opening_balances: s.openingBalances }),
             }));
-            await checked(supabase.from('suppliers').upsert(supRows), 'suppliers seed');
+            batches.suppliers = supRows;
             const txRows = state.suppliers.flatMap(s => changedRows(previousState?.suppliers.find(item => item.id === s.id)?.transactions || [], s.transactions).map(t => ({
                 id: t.id,
                 supplier_id: s.id,
@@ -508,7 +497,7 @@ export async function writeStateToSupabase(state, previousState) {
                 corrected_at: t.correctedAt || null,
             })));
             if (txRows.length > 0) {
-                await checked(supabase.from('supplier_transactions').upsert(txRows), 'supplier_transactions seed');
+                batches.supplier_transactions = txRows;
             }
         }
         // 2. Raw Materials (may reference a supplier)
@@ -529,7 +518,7 @@ export async function writeStateToSupabase(state, previousState) {
                 notes: rm.notes || null,
                 low_stock_threshold: rm.lowStockThreshold || 5000,
             }));
-            await checked(supabase.from('raw_materials').upsert(rows), 'raw_materials seed');
+            batches.raw_materials = rows;
         }
         // 3. Customers & Transactions (sales reference customers)
         if (state.customers.length > 0) {
@@ -551,8 +540,9 @@ export async function writeStateToSupabase(state, previousState) {
                 balance_owed: c.balanceOwed,
                 balance_owed_usd: c.balanceOwedUsd || 0,
                 created_at: c.createdAt,
+                ...(c.openingBalances && { opening_balances: c.openingBalances }),
             }));
-            await checked(supabase.from('customers').upsert(custRows), 'customers seed');
+            batches.customers = custRows;
             const custTxRows = state.customers.flatMap(c => changedRows(previousState?.customers.find(item => item.id === c.id)?.transactions || [], c.transactions).map(t => ({
                 id: t.id,
                 customer_id: c.id,
@@ -583,7 +573,7 @@ export async function writeStateToSupabase(state, previousState) {
                 corrected_at: t.correctedAt || null,
             })));
             if (custTxRows.length > 0) {
-                await checked(supabase.from('customer_transactions').upsert(custTxRows), 'customer_transactions seed');
+                batches.customer_transactions = custTxRows;
             }
         }
         // 4. Counter customers, their mixed-stock sales, and cash payments are
@@ -602,7 +592,7 @@ export async function writeStateToSupabase(state, previousState) {
                 created_at: customer.createdAt || new Date().toISOString().split('T')[0],
                 updated_at: new Date().toISOString(),
             }));
-            await checked(supabase.from('counter_customers').upsert(counterCustomerRows), 'counter_customers seed');
+            batches.counter_customers = counterCustomerRows;
         }
         if ((state.counterSales || []).length > 0) {
             const counterSaleRows = state.counterSales.map(sale => ({
@@ -627,7 +617,7 @@ export async function writeStateToSupabase(state, previousState) {
                 status: sale.status || 'active',
                 audit_trail: Array.isArray(sale.auditTrail) ? sale.auditTrail : [],
             }));
-            await checked(supabase.from('counter_sales').upsert(counterSaleRows), 'counter_sales seed');
+            batches.counter_sales = counterSaleRows;
         }
         const counterTransactionRows = (state.counterCustomers || []).flatMap(customer =>
             (customer.transactions || []).map(transaction => ({
@@ -648,7 +638,7 @@ export async function writeStateToSupabase(state, previousState) {
                 created_at: transaction.createdAt || new Date().toISOString(),
             })));
         if (counterTransactionRows.length > 0) {
-            await checked(supabase.from('counter_customer_transactions').upsert(counterTransactionRows), 'counter_customer_transactions seed');
+            batches.counter_customer_transactions = counterTransactionRows;
         }
         // 5. Formulas (processed stock and batches may reference formulas)
         if (state.formulas.length > 0) {
@@ -660,7 +650,7 @@ export async function writeStateToSupabase(state, previousState) {
                 date_created: f.createdDate,
                 output_stock_id: f.outputStockId || null,
             }));
-            await checked(supabase.from('formulas').upsert(formRows), 'formulas seed');
+            batches.formulas = formRows;
         }
         // 5. Production Batches
         if (state.productionBatches.length > 0) {
@@ -679,7 +669,7 @@ export async function writeStateToSupabase(state, previousState) {
                 notes: b.notes || null,
                 currency: b.currency || 'AFN',
             }));
-            await checked(supabase.from('production_batches').upsert(batchRows), 'production_batches seed');
+            batches.production_batches = batchRows;
         }
         // 6. Processed Stock
         if (state.processedStock.length > 0) {
@@ -693,7 +683,7 @@ export async function writeStateToSupabase(state, previousState) {
                 currency: p.currency || 'AFN',
                 last_updated: p.lastUpdated,
             }));
-            await checked(supabase.from('processed_stock').upsert(procRows), 'processed_stock seed');
+            batches.processed_stock = procRows;
         }
         // 7. Sales
         if (state.sales.length > 0) {
@@ -724,15 +714,15 @@ export async function writeStateToSupabase(state, previousState) {
                 currency: s.currency || 'AFN',
                 status: s.status || 'active',
             }));
-            await checked(supabase.from('sales').upsert(saleRows), 'sales seed');
+            batches.sales = saleRows;
         }
         if ((state.rawMaterialPurchases || []).length) {
-            await checked(supabase.from('raw_material_purchases').upsert(state.rawMaterialPurchases.map(row => ({
+            batches.raw_material_purchases = state.rawMaterialPurchases.map(row => ({
                 id: row.id, date: row.date, item_name: row.itemName,
                 quantity_kg: row.quantityKg, unit_type: row.unitType,
                 unit_quantity: row.unitQuantity, unit_price_per_unit: row.unitPricePerUnit,
                 amount: row.amount, paid_amount: row.paidAmount, currency: row.currency,
-            }))), 'purchase history save (apply migration 20261124000000 if missing)');
+            }));
         }
         // 8. Expenses
         if (state.expenses.length > 0) {
@@ -746,9 +736,43 @@ export async function writeStateToSupabase(state, previousState) {
                 notes: e.notes || null,
                 currency: e.currency || 'AFN',
             }));
-            await checked(supabase.from('expenses').upsert(expRows), 'expenses seed');
+            batches.expenses = expRows;
         }
-        await saveCashInHand(state.cashInHand, state.cashInHandUsd || 0);
+        const cashChanged = !previousState || state.cashInHand !== previousState.cashInHand
+            || (state.cashInHandUsd || 0) !== (previousState.cashInHandUsd || 0);
+        if (cashChanged) batches.factory_state = [{
+            id: 'default', cash_in_hand: state.cashInHand, cash_in_hand_usd: state.cashInHandUsd || 0,
+            updated_at: new Date().toISOString(),
+        }];
+        const expected = {};
+        if (previousState) {
+            for (const table of ['customers', 'suppliers']) {
+                expected[table] = Object.fromEntries((batches[table] || []).map(({ id }) => {
+                    const party = previousState[table].find(item => item.id === id);
+                    if (!party) return [id, null];
+                    const checks = {
+                        name: party.name, phone: party.phone || null, address: party.address || null,
+                        opening_balances: party.openingBalances || {},
+                    };
+                    const bases = ['totalPurchasedAmount', 'totalPaid', 'balanceOwed',
+                        ...(table === 'customers' ? ['rawSettledAmount', 'accountCharges', 'creditBalance']
+                            : ['goodsSettledAmount', 'receivableBalance'])];
+                    for (const base of bases) {
+                        const column = base.replace(/[A-Z]/g, letter => '_' + letter.toLowerCase());
+                        checks[column] = party[base] || 0;
+                        checks[column + '_usd'] = party[base + 'Usd'] || 0;
+                    }
+                    return [id, checks];
+                }));
+            }
+            if (cashChanged) expected.factory_state = { default: {
+                cash_in_hand: previousState.cashInHand || 0,
+                cash_in_hand_usd: previousState.cashInHandUsd || 0,
+            } };
+        }
+        if (Object.keys(batches).length > 0) {
+            await checked(supabase.rpc('save_factory_changes', { batches, expected }), 'Save factory changes');
+        }
     }).then(() => true).catch(err => {
         reportDatabaseError(`Database write failed: ${err.message || err}`);
         return false;

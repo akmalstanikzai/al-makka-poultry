@@ -1,3 +1,4 @@
+import { OpeningBalanceEditor } from '../components/OpeningBalance';
 import { buildAccountLedger, supplierSummaryPosition } from '../lib/accountLedger';
 import { AccountLedgerBalance, SupplierBalanceSummary } from '../components/AccountLedgerDetails';
 import { HistoryTypeBadge } from '../components/HistoryTypeBadge';
@@ -21,7 +22,7 @@ import { getSaleLineItems, saleUnitLabel } from '../lib/saleLineItems';
 import { Truck, Search, Phone, MapPin, Trash2, X, Printer, History, Wallet, CreditCard, Package, ChevronDown, ChevronUp, CheckCircle, Pencil } from 'lucide-react';
 const latestRawPurchaseTime = supplier => (supplier.transactions || []).reduce((latest, transaction) => transaction.type === 'purchase' && (transaction.status || 'active') === 'active' ? Math.max(latest, getTransactionActivityTime(transaction)) : latest, 0);
 export const SuppliersPage = () => {
-    const { db, t, lang, deleteSupplier, settleSupplierPayment, settleSupplierWithProcessedStock, updateSupplier, updateSupplierTransaction, voidSupplierTransaction, getLocalizedTxType, getLocalizedTxDesc } = useDatabase();
+    const { db, t, lang, saveOpeningBalance, deleteSupplier, settleSupplierPayment, settleSupplierWithProcessedStock, updateSupplier, updateSupplierTransaction, voidSupplierTransaction, getLocalizedTxType, getLocalizedTxDesc } = useDatabase();
     const copy = experienceCopy[lang] || experienceCopy.en;
     const [goodsDate, setGoodsDate] = useState(() => localDateValue());
     const [paymentDate, setPaymentDate] = useState(() => localDateValue());
@@ -467,6 +468,7 @@ export const SuppliersPage = () => {
                             </div>
 
                             <SupplierBalanceSummary supplier={sup.stored} ledger={ledger} lang={lang} t={t}/>
+                            <OpeningBalanceEditor party={sup.stored} role="supplier" lang={lang} t={t} save={saveOpeningBalance}/>
                             {sup.transactions && sup.transactions.length > 0 ? (<>
                               <div className="transaction-list grid gap-3 p-3 2xl:hidden">
                                 {ledger.rows.map((tr) => (<article key={tr.id} data-transaction-type={tr.type} className={`transaction-card min-w-0 rounded-xl border border-slate-200 p-3 ${(tr.status || 'active') !== 'active' ? 'bg-slate-50 opacity-70' : 'bg-white'}`}>

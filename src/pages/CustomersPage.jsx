@@ -1,3 +1,4 @@
+import { OpeningBalanceEditor } from '../components/OpeningBalance';
 import { buildAccountLedger, customerSummaryPosition } from '../lib/accountLedger';
 import { AccountLedgerBalance, AccountLedgerNote } from '../components/AccountLedgerDetails';
 import { HistoryTypeBadge } from '../components/HistoryTypeBadge';
@@ -22,7 +23,7 @@ import { Users, Search, Phone, MapPin, Trash2, X, Printer, History, Wallet, Doll
 const unitMultiplierKg = unit => unit === 'ton' ? 1000 : unit === 'bag' ? 50 : 1;
 const latestSaleTime = customer => (customer.transactions || []).reduce((latest, transaction) => transaction.type === 'sale' && (transaction.status || 'active') === 'active' ? Math.max(latest, getTransactionActivityTime(transaction)) : latest, 0);
 export const CustomersPage = () => {
-    const { db, t, lang, deleteCustomer, updateCustomer, updateCustomerTransaction, voidCustomerTransaction, receiveCustomerPayment, addCustomerAccountEntry, settleCustomerWithRawMaterial, getLocalizedTxType, getLocalizedTxDesc } = useDatabase();
+    const { db, t, lang, saveOpeningBalance, deleteCustomer, updateCustomer, updateCustomerTransaction, voidCustomerTransaction, receiveCustomerPayment, addCustomerAccountEntry, settleCustomerWithRawMaterial, getLocalizedTxType, getLocalizedTxDesc } = useDatabase();
     const copy = experienceCopy[lang] || experienceCopy.en;
     const [rawDate, setRawDate] = useState(() => localDateValue());
     const [paymentDate, setPaymentDate] = useState(() => localDateValue());
@@ -561,6 +562,7 @@ export const CustomersPage = () => {
                             </div>
 
                             <AccountLedgerNote ledger={ledger} lang={lang}/>
+                            <OpeningBalanceEditor party={cust.stored} role="customer" lang={lang} t={t} save={saveOpeningBalance}/>
                             {cust.transactions && cust.transactions.length > 0 ? (<>
                               <div className="transaction-list grid gap-3 p-3 2xl:hidden">
                                 {ledger.rows.map((tr) => (<article key={tr.id} data-transaction-type={tr.type} className={`transaction-card min-w-0 rounded-xl border border-slate-200 p-3 ${(tr.status || 'active') !== 'active' ? 'bg-slate-50 opacity-70' : 'bg-white'}`}>

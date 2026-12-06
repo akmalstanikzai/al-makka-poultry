@@ -1,3 +1,4 @@
+import { OpeningBalanceDetails } from './OpeningBalance';
 import { experienceCopy } from '../lib/experienceCopy';
 import { CurrencyAmounts } from './CurrencyAmounts';
 import React from 'react';
@@ -95,6 +96,7 @@ export const AccountStatement = ({ id, party, role, sales = [], t, lang, audit =
         </div>
       </header>
 
+      <OpeningBalanceDetails party={party} role={role} lang={lang} t={t}/>
       {isCustomer && <AccountLedgerNote ledger={ledger} lang={lang}/>}
       <section className="statement-ledger mt-4 overflow-x-auto rounded-xl border border-slate-300">
         <table className="w-full min-w-[760px] border-collapse text-[10px]">

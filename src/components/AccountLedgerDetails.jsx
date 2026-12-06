@@ -26,7 +26,9 @@ export const AccountLedgerNote = ({ ledger, lang }) => {
 };
 
 export const SupplierBalanceSummary = ({ supplier, ledger, lang, t }) => {
-    const copy = (experienceCopy[lang] || experienceCopy.en).supplierBalanceSummary;
+    const strings = experienceCopy[lang] || experienceCopy.en;
+    const copy = strings.supplierBalanceSummary;
+    const recordedLabel = Object.keys(ledger.openingBalances).length ? strings.openingBalance.withOpening : copy.recorded;
     const currencies = ['AFN', 'USD'];
     const balances = currencies.map(currency => {
         const { debt, receivable } = supplierSummaryPosition(supplier, currency);
@@ -38,7 +40,7 @@ export const SupplierBalanceSummary = ({ supplier, ledger, lang, t }) => {
         <table className="w-full text-start">
             <thead><tr><td/><th scope="col" className="px-2 text-end">AFN</th><th scope="col" className="px-2 text-end">USD</th></tr></thead>
             <tbody>
-                {[[copy.current, 'current'], [copy.recorded, 'recorded']].map(([label, field]) =>
+                {[[copy.current, 'current'], [recordedLabel, 'recorded']].map(([label, field]) =>
                     <tr key={field}>
                         <th scope="row" className="py-1 text-start font-semibold">{label}</th>
                         {balances.map(balance => <td key={balance.currency} className="px-2 py-1 text-end">

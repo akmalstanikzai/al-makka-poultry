@@ -1,5 +1,5 @@
 import { customerSummaryPosition as customerAccountPosition, supplierSummaryPosition as supplierAccountPosition } from '../lib/accountLedger';
-import { localDateValue as getLocalRecordDate, normalizeRecordDate } from '../lib/recordDate';
+import { localDateValue as getLocalRecordDate, normalizeRecordDate, isValidRecordDate } from '../lib/recordDate';
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { translations, getLocalizedTransactionType, getLocalizedTransactionDescription } from '../translations';
 import { supabase, supabaseConfigurationError } from '../lib/supabase';
@@ -229,30 +229,14 @@ export const DatabaseProvider = ({ children }) => {
     const commitConfirmedState = async (nextState, isConfirmed) => {
         const saved = await persistStateChanges(db, nextState);
         let committedState = nextState;
+        let confirmed = saved;
         if (!saved) {
-            // A REST sequence can fail after the important rows were already
-            // committed. Reload before reporting failure so a successful
-            // transaction is never submitted a second time by the user.
-            let refreshed = await loadStateFromSupabase();
-            if (!refreshed?.state) return false;
-            if (!isConfirmed?.(refreshed.state)) {
-                // Resume the same operation with the same record IDs. Upserts
-                // make this idempotent and avoid creating a duplicate retry.
-                const resumed = await persistStateChanges(db, nextState);
-                if (!resumed) {
-                    refreshed = await loadStateFromSupabase();
-                    if (!refreshed?.state || !isConfirmed?.(refreshed.state)) return false;
-                    committedState = refreshed.state;
-                }
-                else {
-                    const verified = await loadStateFromSupabase();
-                    if (!verified?.state || !isConfirmed?.(verified.state)) return false;
-                    committedState = verified.state;
-                }
-            }
-            else {
-                committedState = refreshed.state;
-            }
+            // A lost reply can hide a committed atomic save. Refresh before
+            // deciding whether it succeeded, and let the user retry fresh data.
+            const result = await loadStateFromSupabase();
+            if (!result?.state) return false;
+            committedState = result.state;
+            confirmed = Boolean(isConfirmed?.(committedState));
         }
         lastSyncedState.current = JSON.stringify(committedState);
         persistedStateRef.current = committedState;
@@ -260,7 +244,22 @@ export const DatabaseProvider = ({ children }) => {
         setDb(committedState);
         setIsSupabaseConnected(true);
         setDatabaseError(null);
-        return true;
+        return confirmed;
+    };
+    const saveOpeningBalance = async (role, id, currency, { date, amount, source }) => {
+        if (!['customer', 'supplier'].includes(role) || !['AFN', 'USD'].includes(currency)
+            || !isValidRecordDate(date) || date > getLocalRecordDate() || !Number.isFinite(amount)
+            || amount === 0 || Math.abs(amount) > 9999999999999 || !source.trim() || source.length > 500) return false;
+        const table = role === 'supplier' ? 'suppliers' : 'customers';
+        const party = db[table].find(item => item.id === id);
+        if (!party) return false;
+        const entry = { date, amount, source: source.trim() };
+        const updated = { ...party, openingBalances: { ...party.openingBalances, [currency]: entry } };
+        const next = { ...db, [table]: db[table].map(item => item.id === id ? updated : item) };
+        return commitConfirmedState(next, state => {
+            const stored = state[table].find(item => item.id === id)?.openingBalances?.[currency];
+            return stored?.date === entry.date && stored.amount === entry.amount && stored.source === entry.source;
+        });
     };
     useEffect(() => {
         const handleDatabaseError = event => {
@@ -2097,6 +2096,7 @@ export const DatabaseProvider = ({ children }) => {
             isAuthLoading,
             isDatabaseLoading,
             refreshDatabase,
+            saveOpeningBalance,
             isRefreshingData,
             lowStockThreshold,
             setLowStockThreshold,

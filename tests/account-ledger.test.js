@@ -123,3 +123,20 @@ test('first difference uses dated account snapshots and skips a legacy invoice r
  ]};
  assert.deepEqual(buildAccountLedger(party,'customer').firstDifference.AFN,{id:'backdated',date:'2026-11-04',difference:15});
 });
+
+test('documented opening balance enters the dated ledger once without changing the saved summary', () => {
+ const supplier = {
+  totalPurchasedAmount:200, totalPaid:25, balanceOwed:175,
+  openingBalances:{AFN:{date:'2026-11-02',amount:100,source:'Previous ledger'},USD:{date:'2026-11-01',amount:-15,source:'Previous ledger'}},
+  transactions:[
+   {id:'purchase',date:'2026-11-01',type:'purchase',amount:100,currency:'AFN'},
+   {id:'payment',date:'2026-11-03',type:'payment',cashAmount:25,currency:'AFN'},
+  ],
+ };
+ const before=JSON.stringify(supplier);
+ const ledger=buildAccountLedger(supplier,'supplier');
+ assert.deepEqual(ledger.rows.map(row=>row.ledgerBalance),[175,100]);
+ assert.deepEqual(ledger.closing,{AFN:175,USD:-15});
+ assert.deepEqual(ledger.difference,{AFN:0,USD:15});
+ assert.equal(JSON.stringify(supplier),before);
+});

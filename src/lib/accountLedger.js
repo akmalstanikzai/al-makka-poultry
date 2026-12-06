@@ -63,6 +63,7 @@ export const buildAccountLedger = (party, role) => {
             || String(a.id).localeCompare(String(b.id));
     });
     const totals = { AFN: 0, USD: 0 };
+    const openingBalances = party.openingBalances || {};
     ascending.forEach(row => { totals[code(row)] += accountEntryEffectCents(row, role); });
     const closing = {};
     const difference = {};
@@ -79,8 +80,9 @@ export const buildAccountLedger = (party, role) => {
         // manually adjusted totals. An unexplained difference is surfaced, not
         // silently discarded or presented as a verified opening transaction.
         const saved = debt != null || credit != null ? cents(debt) - cents(credit) : summary;
-        closing[currency] = totals[currency] / 100;
-        difference[currency] = (saved - totals[currency]) / 100;
+        const closingCents = totals[currency] + cents(openingBalances[currency]?.amount);
+        closing[currency] = closingCents / 100;
+        difference[currency] = (saved - closingCents) / 100;
         summaryMismatch[currency] = (saved - summary) / 100;
     }
     const running = { AFN: 0, USD: 0 };
@@ -88,21 +90,23 @@ export const buildAccountLedger = (party, role) => {
     const rows = ascending.map(transaction => {
         const currency = code(transaction);
         running[currency] += accountEntryEffectCents(transaction, role);
+        const opening = openingBalances[currency];
+        const datedBalance = running[currency] + (opening?.date <= transaction.date ? cents(opening.amount) : 0);
         if (active(transaction) && !firstDifference[currency]) {
             // A legacy invoice remainder can describe just that invoice.
             const snapshot = transaction.accountBalanceAfter ?? (transaction.type === 'payment' ? transaction.remainingAmount : null);
             if (snapshot != null) {
                 const saved = cents(snapshot) - cents(transaction.receivableAfter);
-                if (saved !== running[currency] && (saved !== 0 || running[currency] >= 0 || transaction.receivableAfter != null)) {
-                    firstDifference[currency] = { date: transaction.date, id: transaction.id, difference: (saved - running[currency]) / 100 };
+                if (saved !== datedBalance && (saved !== 0 || datedBalance >= 0 || transaction.receivableAfter != null)) {
+                    firstDifference[currency] = { date: transaction.date, id: transaction.id, difference: (saved - datedBalance) / 100 };
                 }
             }
         }
         return {
             ...transaction,
             // Inactive audit entries stay visible but have no effect or balance.
-            ledgerBalance: active(transaction) ? running[currency] / 100 : null,
+            ledgerBalance: active(transaction) ? datedBalance / 100 : null,
         };
     }).reverse();
-    return { rows, difference, closing, summaryMismatch, firstDifference };
+    return { rows, difference, closing, summaryMismatch, firstDifference, openingBalances };
 };

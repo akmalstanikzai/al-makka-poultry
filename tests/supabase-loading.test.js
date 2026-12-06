@@ -50,6 +50,12 @@ async function createLoader(tables, writtenRows) {
     const calls = [];
     let writes = 0;
     const client = {
+        async rpc(name, { batches, expected }) {
+            assert.equal(name, 'save_factory_changes');
+            if (!writtenRows) throw Error('Unexpected write during a read');
+            for (const [table, rows] of Object.entries(batches)) writtenRows.push({ table, rows, expected });
+            return { error: null };
+        },
         from(table) {
             let options;
             const query = {
@@ -142,5 +148,8 @@ test('saving a customer payment only writes that payment and its account summary
     const next = { ...state, customers: [{ ...customer, totalPaid: 20, balanceOwed: 80, transactions: [payment, ...customer.transactions] }] };
     assert.equal(await loader.persist(state, next), true);
     assert.deepEqual(written.find(call => call.table === 'customer_transactions').rows.map(row => row.id), ['new-payment']);
-    assert.equal(written.find(call => call.table === 'customers').rows[0].balance_owed, 80);
+    const summary = written.find(call => call.table === 'customers');
+    assert.equal(summary.rows[0].balance_owed, 80);
+    assert.equal(summary.expected.customers.c1.balance_owed, 100);
+    assert.equal(summary.expected, written.find(call => call.table === 'customer_transactions').expected);
 });
