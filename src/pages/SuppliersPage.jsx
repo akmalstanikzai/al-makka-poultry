@@ -27,7 +27,10 @@ export const SuppliersPage = () => {
     const [goodsDate, setGoodsDate] = useState(() => localDateValue());
     const [paymentDate, setPaymentDate] = useState(() => localDateValue());
     const [searchTerm, setSearchTerm] = useState('');
-    const [selectedHistorySupplier, setSelectedHistorySupplier] = useState(null);
+    const [historySupplierId, setHistorySupplierId] = useState(null);
+    const selectedHistorySupplier = db.suppliers.find(supplier => supplier.id === historySupplierId);
+    const [deletingSupplier, setDeletingSupplier] = useState(false);
+    const [supplierDeleteFailed, setSupplierDeleteFailed] = useState(false);
     const [statementMode, setStatementMode] = useState('current');
     const [settleModalSupplier, setSettleModalSupplier] = useState(null);
     const [paymentAmount, setPaymentAmount] = useState('');
@@ -439,7 +442,7 @@ export const SuppliersPage = () => {
 
                           <button type="button" onClick={() => openSupplierEdit(sup)} className="p-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 transition-colors cursor-pointer" title={t.editSupplier}><Pencil className="w-4 h-4"/></button>
 
-                          <button type="button" onClick={() => { setStatementMode('current'); setSelectedHistorySupplier(sup.stored); }} className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer" title={t.printOfficialStatement}>
+                          <button type="button" onClick={() => { setStatementMode('current'); setHistorySupplierId(sup.id); }} className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer" title={t.printOfficialStatement}>
                             <Printer className="w-4 h-4"/>
                           </button>
 
@@ -461,7 +464,7 @@ export const SuppliersPage = () => {
                                   {copy.historyTitle} · {sup.name}
                                 </span>
                               </div>
-                              <button type="button" onClick={() => { setStatementMode('current'); setSelectedHistorySupplier(sup.stored); }} className="text-xs font-semibold text-amber-600 hover:text-amber-800 flex items-center gap-1 cursor-pointer">
+                              <button type="button" onClick={() => { setStatementMode('current'); setHistorySupplierId(sup.id); }} className="text-xs font-semibold text-amber-600 hover:text-amber-800 flex items-center gap-1 cursor-pointer">
                                 <Printer className="w-3.5 h-3.5"/>
                                 <span>{t.printFullStatement}</span>
                               </button>
@@ -715,7 +718,7 @@ export const SuppliersPage = () => {
               <div className="flex items-center gap-2">
                 <div className="flex items-center rounded-lg border border-slate-200 bg-white p-0.5 text-[10px] font-bold"><button type="button" onClick={()=>setStatementMode('current')} className={`rounded-md px-2 py-1 ${statementMode==='current'?'bg-amber-600 text-white':'text-slate-600'}`}>{t.currentStatement}</button><button type="button" onClick={()=>setStatementMode('audit')} className={`rounded-md px-2 py-1 ${statementMode==='audit'?'bg-slate-700 text-white':'text-slate-600'}`}>{t.auditStatement}</button></div>
                 <ReceiptActions elementId="supplier-receipt" filename={`supplier-${statementMode}-statement-${selectedHistorySupplier.id}`} title={`${statementMode === 'audit' ? t.auditStatement : t.currentAccountStatement} - ${selectedHistorySupplier.name}`} printLabel={t.printInvoice} downloadLabel="PDF" creatingLabel={t.pdfCreating} downloadErrorLabel={t.pdfDownloadFailed}/>
-                <button type="button" onClick={() => setSelectedHistorySupplier(null)} className="text-slate-400 hover:text-slate-900 cursor-pointer">
+                <button type="button" onClick={() => setHistorySupplierId(null)} className="text-slate-400 hover:text-slate-900 cursor-pointer">
                   <X className="w-5 h-5"/>
                 </button>
               </div>
@@ -739,13 +742,20 @@ export const SuppliersPage = () => {
             <p className="text-xs text-slate-600 mb-6">
               {t.confirmDeleteSupplierImpact}
             </p>
+            {supplierDeleteFailed && <p role="alert" className="mb-3 text-xs text-rose-700">{t.historyChangeSaveFailed}</p>}
             <div className="flex gap-3">
-              <button type="button" onClick={() => setSupplierToDelete(null)} className="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer">
+              <button type="button" disabled={deletingSupplier} onClick={() => { setSupplierDeleteFailed(false); setSupplierToDelete(null); }} className="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer">
                 {t.cancel}
               </button>
-              <button type="button" onClick={() => {
-                deleteSupplier(supplierToDelete);
-                setSupplierToDelete(null);
+              <button type="button" disabled={deletingSupplier} onClick={async () => {
+                setDeletingSupplier(true);
+                setSupplierDeleteFailed(false);
+                try {
+                    if (await deleteSupplier(supplierToDelete)) setSupplierToDelete(null);
+                    else setSupplierDeleteFailed(true);
+                } finally {
+                    setDeletingSupplier(false);
+                }
             }} className="flex-1 py-2.5 rounded-xl bg-rose-600 text-xs font-bold text-white hover:bg-rose-700 transition-colors cursor-pointer">
                 {t.delete}
               </button>

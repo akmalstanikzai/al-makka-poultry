@@ -936,18 +936,11 @@ export async function deleteRawMaterialFromSupabase(id) {
     });
 }
 export async function deleteSupplierFromSupabase(supplierId) {
-    if (!supabase)
-        return;
+    if (!supabase) return false;
     return queueWrite(async () => {
-        try {
-            await checked(supabase.from('raw_materials').delete().eq('supplier_id', supplierId), 'supplier raw materials delete');
-            await checked(supabase.from('supplier_transactions').delete().eq('supplier_id', supplierId), 'supplier_transactions delete');
-            await checked(supabase.from('suppliers').delete().eq('id', supplierId), 'suppliers delete');
-        }
-        catch (err) {
-            console.error('Supabase error deleting supplier:', err);
-        }
-    });
+        await checked(supabase.rpc('remove_supplier_account', { p_supplier_id: supplierId }), 'Remove supplier');
+        return true;
+    }).catch(() => false);
 }
 export async function deleteExpenseFromSupabase(id) {
     if (!supabase)

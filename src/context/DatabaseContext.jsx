@@ -230,20 +230,24 @@ export const DatabaseProvider = ({ children }) => {
         const saved = await persistStateChanges(db, nextState);
         let committedState = nextState;
         let confirmed = saved;
-        if (!saved) {
+        if (!saved || db.suppliers !== nextState.suppliers) {
+            // Read the persisted supplier totals and database rounding before the next save.
             // A lost reply can hide a committed atomic save. Refresh before
             // deciding whether it succeeded, and let the user retry fresh data.
             const result = await loadStateFromSupabase();
-            if (!result?.state) return false;
-            committedState = result.state;
-            confirmed = Boolean(isConfirmed?.(committedState));
+            if (!result?.state && !saved) return false;
+            if (result?.state) {
+                committedState = result.state;
+                confirmed = saved || Boolean(isConfirmed?.(committedState));
+            }
         }
         lastSyncedState.current = JSON.stringify(committedState);
         persistedStateRef.current = committedState;
         pendingStateRef.current = null;
+        currentDbRef.current = committedState;
         setDb(committedState);
         setIsSupabaseConnected(true);
-        setDatabaseError(null);
+        if (confirmed) setDatabaseError(null);
         return confirmed;
     };
     const saveOpeningBalance = async (role, id, currency, { date, amount, source }) => {
@@ -471,11 +475,13 @@ export const DatabaseProvider = ({ children }) => {
             averageCostPerKgUsd: currency === 'USD' ? Number(item.unitPrice) || 0 : 0,
         };
         let updatedSuppliers = [...db.suppliers];
-        let assignedSupplierId = item.supplierId;
+        let assignedSupplierId;
+        const selectedSupplier = db.suppliers.find(s => s.id === item.supplierId);
+        if (item.supplierId && !selectedSupplier) return { success: false, error: t.invalidSupplierOrProduct };
         let supplierTransactionId = null;
-        if (item.supplierName && item.supplierName.trim()) {
-            const supName = item.supplierName.trim();
-            const existingSupIndex = updatedSuppliers.findIndex(s => (item.supplierId && s.id === item.supplierId) || normalizePartyName(s.name) === normalizePartyName(supName));
+        const supName = selectedSupplier?.name || item.supplierName?.trim();
+        if (supName) {
+            const existingSupIndex = updatedSuppliers.findIndex(s => selectedSupplier ? s.id === selectedSupplier.id : normalizePartyName(s.name) === normalizePartyName(supName));
             supplierTransactionId = `st-${operationTimestamp}`;
             const transaction = {
                 id: supplierTransactionId,
@@ -572,14 +578,18 @@ export const DatabaseProvider = ({ children }) => {
         const remaining = Math.max(0, totalBill - paid);
         const operationTimestamp = Date.now();
         let updatedSuppliers = [...db.suppliers];
-        let supplierId = requestedSupplierId || material.supplierId;
-        let resolvedName = supplierName?.trim() || material.supplierName || '';
+        const selectedSupplier = db.suppliers.find(s => s.id === requestedSupplierId);
+        if (requestedSupplierId && !selectedSupplier) return { success: false, error: t.invalidSupplierOrProduct };
+        const linkedSupplier = !supplierName?.trim() && db.suppliers.find(s => s.id === material.supplierId);
+        const matchedSupplier = selectedSupplier || linkedSupplier;
+        let supplierId;
+        let resolvedName = matchedSupplier?.name || supplierName?.trim() || material.supplierName || '';
         let supplierTransactionId = null;
         if (resolvedName) {
             // An explicitly entered supplier name takes precedence over the
             // material's previous supplier. Otherwise a restock from a new
             // supplier would incorrectly update the old supplier account.
-            const supplierIndex = updatedSuppliers.findIndex(supplier => (requestedSupplierId && supplier.id === requestedSupplierId) || normalizePartyName(supplier.name) === normalizePartyName(resolvedName));
+            const supplierIndex = updatedSuppliers.findIndex(supplier => matchedSupplier ? supplier.id === matchedSupplier.id : normalizePartyName(supplier.name) === normalizePartyName(resolvedName));
             supplierTransactionId = `st-${operationTimestamp}`;
             const transaction = {
                 id: supplierTransactionId,
@@ -1000,18 +1010,18 @@ export const DatabaseProvider = ({ children }) => {
         return { success: true, offsetAmount, customerDebt: Math.max(0, totalAmount - offsetAmount) };
     };
     // DELETE SUPPLIER
-    const deleteSupplier = (supplierId) => {
-        const supplier = db.suppliers.find(item => item.id === supplierId);
-        if (!supplier)
-            return;
-        setDb({
-            ...db,
-            rawMaterials: db.rawMaterials.filter(material => material.supplierId !== supplierId),
-            suppliers: db.suppliers.filter(item => item.id !== supplierId),
-            cashInHand: db.cashInHand + Number(supplier.totalPaid || 0),
-            cashInHandUsd: (db.cashInHandUsd || 0) + Number(supplier.totalPaidUsd || 0),
-        });
-        void deleteSupplierFromSupabase(supplierId);
+    const deleteSupplier = async supplierId => {
+        if (!await deleteSupplierFromSupabase(supplierId)) return false;
+        const result = await loadStateFromSupabase();
+        if (!result?.state || result.state.suppliers.some(supplier => supplier.id === supplierId)) return false;
+        lastSyncedState.current = JSON.stringify(result.state);
+        persistedStateRef.current = result.state;
+        pendingStateRef.current = null;
+        currentDbRef.current = result.state;
+        setDb(result.state);
+        setIsSupabaseConnected(true);
+        setDatabaseError(null);
+        return true;
     };
     // 2. PRODUCE A BATCH. A formula is saved only through saveFormulaTemplate.
     const createFormulaAndProduce = async (name, ingredients, description, operatorName, produceBatchImmediately = true, batchExpensePerBag = 0, savedFormulaId = null, batchExpenseCurrency = 'AFN', processingDate, outputStockId = '') => {
